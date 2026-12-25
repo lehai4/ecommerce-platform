@@ -11,4 +11,4 @@ npm run build
 
 - Cấu hình: chép `.env.example` thành `.env.local` nếu API không chạy ở `http://localhost:8070`.
 - Tên shop và lời giới thiệu: `src/lib/config.ts`. Màu sắc: `src/app/globals.css`.
-- Giá và tồn kho được lưu tạm 30 giây, danh mục 60 giây.
+- Trang sản phẩm luôn đọc dữ liệu mới. Danh sách được lưu tạm 30 giây, danh mục 60 giây.

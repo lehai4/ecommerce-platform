@@ -15,18 +15,18 @@ export default function ProductImage({
 }) {
   if (!url) {
     return (
-      <div className="grid size-full place-items-center bg-brand-soft text-brand/35">
-        <BagIcon width="34%" height="34%" strokeWidth={0.9} />
+      <div className="grid size-full place-items-center bg-soft text-ink/25">
+        <BagIcon width="36%" height="36%" strokeWidth={1.2} />
         <span className="sr-only">Chưa có ảnh</span>
       </div>
     );
   }
   return (
-    // Cloudinary already resizes the pictures
+    // The picture server already resizes them
     // eslint-disable-next-line @next/next/no-img-element
     <img
       src={imageUrl(url, 600)}
-      srcSet={imageSet(url, [200, 400, 600, 900])}
+      srcSet={imageSet(url, [120, 200, 400, 600, 900])}
       sizes={sizes}
       alt={alt}
       loading={eager ? "eager" : "lazy"}

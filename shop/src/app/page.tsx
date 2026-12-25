@@ -1,95 +1,137 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { ArrowIcon } from "@/components/icons";
-import Price, { DiscountBadge } from "@/components/Price";
 import { ProductGrid } from "@/components/ProductCard";
 import ProductImage from "@/components/ProductImage";
 import { getCategories, getProducts } from "@/lib/api";
-import { SHOP } from "@/lib/config";
+import { categoryColor, flatten } from "@/lib/colors";
+import { HERO, SHOP } from "@/lib/config";
+import { formatMoney } from "@/lib/format";
+import { SALE_HREF } from "@/lib/listing";
 import type { Product } from "@/lib/types";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
-function Section({ title, href, products }: { title: string; href: string; products: Product[] }) {
-  if (!products.length) return null;
-  return (
-    <section className="wrap mt-14">
-      <div className="mb-5 flex items-baseline justify-between gap-4">
-        <h2 className="text-2xl font-bold tracking-tight">{title}</h2>
-        <Link href={href} className="flex shrink-0 items-center gap-1 py-2 font-medium text-brand hover:text-brand-dark">
-          Xem thêm <ArrowIcon width={16} height={16} />
-        </Link>
-      </div>
-      <ProductGrid products={products} />
-    </section>
-  );
-}
+const tile = "group relative block h-full overflow-hidden rounded-[22px]";
+const zoom = "size-full transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none";
+
+/** A product as a picture with its name and price on top */
+const ProductTile = ({ product, sizes }: { product: Product; sizes: string }) => (
+  <Link href={`/san-pham/${product.urlName}`} className={tile}>
+    <div className={zoom}>
+      <ProductImage url={product.picture} alt="" sizes={sizes} eager />
+    </div>
+    <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/75 to-transparent px-4 pt-14 pb-4 text-white sm:px-5">
+      <p className="line-clamp-2 leading-snug font-semibold sm:text-xl">{product.name}</p>
+      <p className="mt-0.5">{formatMoney(product.salePrice)}</p>
+    </div>
+  </Link>
+);
+
+const Section = ({ title, href, children }: { title: string; href: string; children: ReactNode }) => (
+  <section className="wrap mt-14 sm:mt-20">
+    <div className="mb-5 flex items-baseline justify-between gap-4 sm:mb-6">
+      <h2 className="text-[26px] sm:text-4xl">{title}</h2>
+      <Link href={href} className="flex shrink-0 items-center gap-1.5 py-1.5 font-medium underline-offset-4 hover:underline">
+        Xem hết <ArrowIcon width={18} height={18} strokeWidth={2.2} />
+      </Link>
+    </div>
+    {children}
+  </section>
+);
 
 export default async function HomePage() {
-  const [categories, best, newest] = await Promise.all([
+  const [categories, sale, best, newest] = await Promise.all([
     getCategories(),
-    getProducts({ sort: "best_selling", inStock: true, offset: 9 }),
+    getProducts({ sort: "discount_desc", onSale: true, offset: 20 }),
+    getProducts({ sort: "best_selling", inStock: true, offset: 12 }),
     getProducts({ sort: "newest", offset: 8 }),
   ]);
-  const [top, ...others] = best.data;
+  const all = flatten(categories);
+  const hero = all.some((c) => c.slug === HERO.category);
+  // The deepest categories say best what is sold
+  const tiles = all.filter((c) => c.children.length === 0).slice(0, 8);
+  const discount = sale.data[0]?.discountPercentage;
+
+  // Tiles: products with a picture, the discounted ones that sell best first
+  const pictured = [
+    ...sale.data.filter((p) => p.stock > 0).sort((a, b) => b.soldCount - a.soldCount),
+    ...best.data,
+  ].filter((p, i, list) => p.picture && list.findIndex((x) => x.id === p.id) === i);
+  const [first, second, third] = pictured;
+  const shown = [first, second].map((p) => p?.id);
+  const popular = best.data.filter((p) => !shown.includes(p.id)).slice(0, 8);
 
   return (
     <>
-      <div className="wrap pt-5">
-        <section className="grid grid-cols-1 overflow-hidden rounded-3xl bg-brand-dark text-white md:grid-cols-[1.25fr_1fr]">
-          <div className="flex flex-col items-start justify-center p-7 sm:p-10 lg:p-14">
-            <h1 className="text-[2rem] leading-[1.2] font-bold tracking-tight sm:text-4xl lg:text-5xl lg:leading-[1.15]">
-              {SHOP.tagline}
-            </h1>
-            <p className="mt-4 max-w-md text-lg text-white/80">
-              Xem giá, tình trạng còn hàng và đánh giá của người đã mua trước khi chọn.
-            </p>
-            <Link
-              href="/san-pham"
-              className="mt-7 inline-flex h-12 items-center gap-2 rounded-xl bg-white px-6 font-semibold text-brand-dark hover:bg-brand-soft"
-            >
-              Xem tất cả sản phẩm <ArrowIcon />
-            </Link>
-          </div>
-          {top && (
-            <Link
-              href={`/san-pham/${top.urlName}`}
-              className="group m-3 mt-0 flex items-center gap-4 rounded-2xl bg-white p-3 text-ink md:mt-3 md:flex-col md:items-stretch"
-            >
-              <div className="size-24 shrink-0 overflow-hidden rounded-xl md:h-64 md:w-full lg:h-72">
-                <ProductImage url={top.picture} alt="" sizes="(min-width: 768px) 440px, 96px" eager />
-              </div>
-              <div className="min-w-0 md:px-2 md:pb-2">
-                <p className="text-sm font-medium text-brand">Bán chạy nhất</p>
-                <p className="mt-0.5 line-clamp-2 text-lg leading-snug font-semibold group-hover:text-brand">{top.name}</p>
-                <div className="mt-1 flex flex-wrap items-center gap-2">
-                  <Price product={top} />
-                  <DiscountBadge product={top} />
+      <div className="wrap grid auto-rows-[172px] grid-cols-2 gap-3 pt-2 sm:auto-rows-[230px] sm:gap-4 lg:grid-cols-4">
+        <div className="col-span-2 row-span-2">
+          {hero || !third ? (
+            <Link href={hero ? `/danh-muc/${HERO.category}` : "/san-pham"} className={`${tile} bg-yellow`}>
+              {hero && (
+                <div className={zoom}>
+                  <ProductImage url={HERO.picture} alt="" sizes="(min-width: 1024px) 620px, 100vw" eager />
                 </div>
-              </div>
+              )}
+              <h1 className="absolute top-6 left-6 max-w-[5.5em] text-[34px] leading-[1.12] sm:top-9 sm:left-9 sm:text-6xl">
+                {hero ? HERO.title : SHOP.tagline}
+              </h1>
+              <span className="pill absolute bottom-6 left-6 sm:bottom-9 sm:left-9">
+                {hero ? HERO.button : "Xem sản phẩm"}
+              </span>
             </Link>
+          ) : (
+            <>
+              <h1 className="sr-only">{SHOP.name}</h1>
+              <ProductTile product={third} sizes="(min-width: 1024px) 620px, 100vw" />
+            </>
           )}
-        </section>
+        </div>
+        {first && <ProductTile product={first} sizes="(min-width: 1024px) 310px, 50vw" />}
+        <Link
+          href={discount ? SALE_HREF : "/san-pham?sap-xep=ban-chay"}
+          className={`${tile} flex flex-col justify-end bg-lime p-4 transition-colors hover:bg-[#c6e740] sm:p-6`}
+        >
+          <ArrowIcon
+            width={28}
+            height={28}
+            strokeWidth={2.2}
+            className="absolute top-4 right-4 transition-transform group-hover:translate-x-1 sm:top-6 sm:right-6"
+          />
+          {discount ? (
+            <>
+              <span className="text-[44px] leading-none font-semibold tracking-tight sm:text-6xl">−{discount}%</span>
+              <span className="mt-2 leading-snug">{sale.total} món đang giảm giá</span>
+            </>
+          ) : (
+            <span className="text-3xl leading-tight font-semibold tracking-tight">Xem hàng bán chạy</span>
+          )}
+        </Link>
+        {second && (
+          <div className="col-span-2">
+            <ProductTile product={second} sizes="(min-width: 1024px) 620px, 100vw" />
+          </div>
+        )}
       </div>
 
-      {categories.length > 0 && (
-        <section className="wrap mt-12">
-          <h2 className="mb-5 text-2xl font-bold tracking-tight">Danh mục</h2>
-          <ul className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-[repeat(auto-fit,minmax(200px,1fr))]">
-            {categories.map((c) => (
+      {tiles.length > 0 && (
+        <section className="wrap mt-14 sm:mt-20">
+          <h2 className="mb-5 text-[26px] sm:mb-6 sm:text-4xl">Mua theo danh mục</h2>
+          <ul className={`grid grid-cols-2 gap-3 sm:gap-4 ${tiles.length % 4 === 0 ? "lg:grid-cols-4" : "sm:grid-cols-3"}`}>
+            {tiles.map((c) => (
               <li key={c.id}>
                 <Link
                   href={`/danh-muc/${c.slug}`}
-                  className="flex h-full flex-col rounded-2xl bg-surface p-4 transition-colors hover:bg-brand-soft sm:p-5"
+                  className={`group flex h-28 items-center justify-between gap-2 overflow-hidden rounded-[22px] pr-3 pl-4 sm:h-36 sm:pr-5 sm:pl-6 ${categoryColor(categories, c.slug)}`}
                 >
+                  <span className="text-lg leading-tight font-semibold underline-offset-4 group-hover:underline sm:text-2xl">
+                    {c.name}
+                  </span>
                   {c.image && (
-                    <span className="mb-3 block size-14 overflow-hidden rounded-xl">
-                      <ProductImage url={c.image} alt="" sizes="56px" />
+                    <span className="size-16 shrink-0 overflow-hidden rounded-full transition-transform duration-300 group-hover:scale-110 motion-reduce:transition-none sm:size-24">
+                      <ProductImage url={c.image} alt="" sizes="96px" />
                     </span>
-                  )}
-                  <span className="text-lg font-semibold">{c.name}</span>
-                  {c.children.length > 0 && (
-                    <span className="mt-0.5 text-sm text-muted">{c.children.map((s) => s.name).join(", ")}</span>
                   )}
                 </Link>
               </li>
@@ -98,11 +140,17 @@ export default async function HomePage() {
         </section>
       )}
 
-      <Section title="Bán chạy" href="/san-pham?sap-xep=ban-chay" products={others} />
-      <Section title="Hàng mới" href="/san-pham" products={newest.data} />
-
-      {newest.total === 0 && (
-        <p className="wrap mt-14 text-center text-lg text-muted">Shop đang chuẩn bị hàng, bạn quay lại sau nhé.</p>
+      {popular.length > 0 && (
+        <Section title="Đang bán chạy" href="/san-pham?sap-xep=ban-chay">
+          <ProductGrid products={popular} />
+        </Section>
+      )}
+      {newest.data.length > 0 ? (
+        <Section title="Mới về" href="/san-pham">
+          <ProductGrid products={newest.data} />
+        </Section>
+      ) : (
+        <p className="wrap py-16 text-center text-lg text-muted">Shop đang chuẩn bị hàng, bạn quay lại sau nhé.</p>
       )}
     </>
   );

@@ -1,11 +1,15 @@
 import "server-only";
+import { cache } from "react";
 import type { Category, Page, Product, ReviewPage } from "./types";
 
 const API_URL = process.env.API_URL || "http://localhost:8070";
 
 type Query = Record<string, string | number | boolean | undefined>;
 
-/** Reads public data. Returns null when the API answers 404. */
+/**
+ * Reads public data. Returns null when the API answers 404.
+ * `revalidate`: seconds to keep the answer, 0 for never.
+ */
 async function get<T>(path: string, query: Query = {}, revalidate = 30): Promise<T | null> {
   const url = new URL(path, API_URL);
   for (const [key, value] of Object.entries(query)) {
@@ -27,6 +31,7 @@ export type ProductQuery = {
   maxPrice?: number;
   minRating?: number;
   inStock?: true;
+  onSale?: true;
   sort?: string;
   page?: number;
   offset?: number;
@@ -35,15 +40,20 @@ export type ProductQuery = {
 export const getProducts = async (query: ProductQuery): Promise<Page<Product>> =>
   (await get<Page<Product>>("/product", query)) ?? { data: [], total: 0, page: 1, offset: 0 };
 
-export const getProduct = (slug: string) =>
-  get<Product>(`/product/${encodeURIComponent(slug)}`);
+/**
+ * Always fresh: Next.js does not store a 404, so with a kept answer the page
+ * of a hidden product would stay forever. Read once per request.
+ */
+export const getProduct = cache((slug: string) =>
+  get<Product>(`/product/${encodeURIComponent(slug)}`, {}, 0),
+);
 
 export const getReviews = (productId: string, query: { page: number; rating?: number }) =>
   get<ReviewPage>(`/review/product/${productId}`, { ...query, offset: 5 });
 
 /** Number of products in the category and everything below it */
 const total = (c: Category): number =>
-  c._count.products + c.children.reduce((sum, child) => sum + total(child), 0);
+  c.activeCount + c.children.reduce((sum, child) => sum + total(child), 0);
 
 const withProducts = (list: Category[]): Category[] =>
   list

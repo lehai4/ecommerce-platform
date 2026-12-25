@@ -14,7 +14,7 @@ export default function Breadcrumbs({ items }: { items: { name: string; href: st
             {i === all.length - 1 ? (
               <span aria-current="page">{item.name}</span>
             ) : (
-              <Link href={item.href} className="py-1 hover:text-brand">
+              <Link href={item.href} className="py-1 underline-offset-4 hover:underline">
                 {item.name}
               </Link>
             )}

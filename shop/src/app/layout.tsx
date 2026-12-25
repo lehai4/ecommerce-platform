@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Be_Vietnam_Pro } from "next/font/google";
+import { Lexend } from "next/font/google";
 import { connection } from "next/server";
 import type { ReactNode } from "react";
 import Footer from "@/components/Footer";
@@ -7,10 +7,10 @@ import Header from "@/components/Header";
 import { SHOP, SITE_URL } from "@/lib/config";
 import "./globals.css";
 
-const font = Be_Vietnam_Pro({
+const font = Lexend({
   subsets: ["vietnamese", "latin"],
   weight: ["400", "500", "600", "700"],
-  variable: "--font-be-vietnam",
+  variable: "--font-lexend",
 });
 
 export const metadata: Metadata = {
@@ -30,7 +30,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       <body className="flex min-h-dvh flex-col">
         <a
           href="#noi-dung"
-          className="sr-only z-50 rounded-lg bg-brand px-4 py-2 text-white focus:not-sr-only focus:absolute focus:top-3 focus:left-3"
+          className="sr-only z-50 rounded-full bg-ink px-4 py-2 text-white focus:not-sr-only focus:absolute focus:top-3 focus:left-3"
         >
           Đến nội dung chính
         </a>

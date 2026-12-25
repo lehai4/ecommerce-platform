@@ -25,7 +25,7 @@ export default function SortSelect({
           const href = e.target.value;
           startTransition(() => router.push(href, { scroll: false }));
         }}
-        className="h-11 rounded-xl border border-line bg-white px-3 text-base font-medium disabled:opacity-60"
+        className="h-12 rounded-full border-r-[14px] border-transparent bg-soft pl-4 text-base font-medium disabled:opacity-60"
       >
         {options.map((o) => (
           <option key={o.href} value={o.href}>

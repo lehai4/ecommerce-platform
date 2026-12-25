@@ -16,7 +16,7 @@ function PriceInput({ name, label, initial }: { name: string; label: string; ini
         value={dotted(value)}
         onChange={(e) => setValue(digits(e.target.value))}
         placeholder="0"
-        className="mt-1 h-11 w-full rounded-xl border border-line bg-white px-3 text-base"
+        className="mt-1 h-11 w-full rounded-xl border border-[#b9b2aa] bg-white px-3 text-base"
       />
       {/* The address gets plain digits, and nothing when empty */}
       {value && <input type="hidden" name={name} value={value} />}
@@ -45,7 +45,7 @@ export default function PriceForm({
         <PriceInput name="gia-tu" label="Từ (₫)" initial={min} />
         <PriceInput name="gia-den" label="Đến (₫)" initial={max} />
       </div>
-      <button className="mt-2 h-11 w-full rounded-xl border border-brand font-medium text-brand hover:bg-brand-soft">
+      <button className="mt-2 h-11 w-full rounded-full border-2 border-ink font-medium hover:bg-ink hover:text-white">
         Lọc theo giá
       </button>
     </Form>

@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import Listing from "@/components/Listing";
-import { getCategoryPath } from "@/lib/api";
+import PageTitle from "@/components/PageTitle";
+import { getCategories, getCategoryPath } from "@/lib/api";
+import { categoryColor } from "@/lib/colors";
 import { listingHref, readFilters } from "@/lib/listing";
 
 type Props = PageProps<"/danh-muc/[slug]">;
@@ -27,10 +29,14 @@ export default async function CategoryPage({ params, searchParams }: Props) {
   if (!path) notFound();
   const category = path.at(-1)!;
   return (
-    <div className="wrap pt-5">
+    <div className="wrap pt-3">
       <Breadcrumbs items={path.map((c) => ({ name: c.name, href: `/danh-muc/${c.slug}` }))} />
-      <h1 className="mt-3 text-3xl font-bold tracking-tight">{category.name}</h1>
-      {category.description && <p className="mt-1 max-w-prose text-muted">{category.description}</p>}
+      <PageTitle
+        title={category.name}
+        text={category.description}
+        color={categoryColor(await getCategories(), category.slug)}
+        picture={category.image}
+      />
       <Listing
         base={`/danh-muc/${category.slug}`}
         filters={readFilters(await searchParams)}

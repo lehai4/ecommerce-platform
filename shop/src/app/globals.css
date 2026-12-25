@@ -1,40 +1,44 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: var(--font-be-vietnam), system-ui, sans-serif;
+  --font-sans: var(--font-lexend), system-ui, sans-serif;
 }
 
 /* Colors of the shop: change them here */
 @theme {
-  --color-brand: #4f46e5;
-  --color-brand-dark: #3a32b8;
-  --color-brand-soft: #edecfd;
-  --color-ink: #1b1930;
-  --color-muted: #625f78;
-  --color-line: #e4e2ee;
-  --color-surface: #f6f5fb;
-  --color-sale: #cf2447;
-  --color-star: #e89a0c;
-  --color-ok: #17794a;
+  --color-ink: #17130f;
+  --color-muted: #6a645e;
+  --color-line: #e4e0db;
+  --color-soft: #f3f1ee;
+  --color-yellow: #ffd23c;
+  /* Discounts */
+  --color-lime: #d4f25a;
+  --color-sky: #a8dcf4;
+  --color-peach: #ffb99b;
+  --color-lilac: #d8c9ff;
+  --color-mint: #b0ecc9;
+  --color-star: #f0a30a;
+  --color-ok: #157f3c;
+  --color-low: #c2260c;
 }
 
 @layer base {
   html {
-    scroll-padding-top: 9rem;
+    scroll-padding-top: 8rem;
   }
   body {
     @apply bg-white text-ink antialiased;
   }
   :focus-visible {
-    outline: 2px solid var(--color-brand);
+    outline: 2.5px solid var(--color-ink);
     outline-offset: 2px;
   }
   h1,
   h2 {
+    @apply font-semibold tracking-tight;
     text-wrap: balance;
   }
-  button:not(:disabled),
-  summary {
+  button:not(:disabled) {
     cursor: pointer;
   }
 }
@@ -47,7 +51,12 @@
 }
 
 @utility wrap {
-  @apply mx-auto w-full max-w-6xl px-4 sm:px-6;
+  @apply mx-auto w-full max-w-[1280px] px-4 sm:px-6;
+}
+
+/* Black pill button */
+@utility pill {
+  @apply inline-flex h-12 items-center rounded-full bg-ink px-6 font-medium text-white hover:bg-[#3b342d];
 }
 
 @media (prefers-reduced-motion: no-preference) {

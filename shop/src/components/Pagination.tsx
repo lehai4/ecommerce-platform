@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-const box = "grid h-11 min-w-11 place-items-center rounded-xl px-3 font-medium";
+const box = "grid h-11 min-w-11 place-items-center rounded-full px-3 font-medium";
 
 /** Numbered pages: first, last and the ones around the current */
 export default function Pagination({
@@ -19,17 +19,17 @@ export default function Pagination({
     (n) => n === 1 || n === pages || Math.abs(n - page) <= 1,
   );
   return (
-    <nav aria-label={label} className="mt-10">
+    <nav aria-label={label} className="mt-12">
       <ul className="flex flex-wrap justify-center gap-1.5">
         {shown.map((n, i) => (
           <li key={n} className="flex items-center gap-1.5">
             {i > 0 && n - shown[i - 1] > 1 && <span className="px-1 text-muted">…</span>}
             {n === page ? (
-              <span aria-current="page" className={`${box} bg-brand text-white`}>
+              <span aria-current="page" className={`${box} bg-ink text-white`}>
                 {n}
               </span>
             ) : (
-              <Link href={href(n)} aria-label={`Trang ${n}`} className={`${box} hover:bg-surface`}>
+              <Link href={href(n)} aria-label={`Trang ${n}`} className={`${box} hover:bg-soft`}>
                 {n}
               </Link>
             )}

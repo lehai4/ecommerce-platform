@@ -7,8 +7,7 @@ import { SearchIcon } from "./icons";
 export default function SearchForm() {
   const q = useSearchParams().get("q") ?? "";
   return (
-    <Form action="/san-pham" role="search" className="relative w-full">
-      <SearchIcon className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted" />
+    <Form action="/san-pham" role="search" className="relative">
       <input
         // Shows the new text when the address changes (back button, links)
         key={q}
@@ -16,11 +15,14 @@ export default function SearchForm() {
         name="q"
         defaultValue={q}
         maxLength={100}
-        placeholder="Tìm sản phẩm"
+        placeholder="Bạn tìm gì?"
         aria-label="Tìm sản phẩm"
         enterKeyHint="search"
-        className="h-11 w-full rounded-full border border-line bg-surface pr-4 pl-11 text-base placeholder:text-muted focus:border-brand focus:bg-white focus:outline-none"
+        className="h-12 w-full rounded-full bg-soft pr-12 pl-5 text-base placeholder:text-muted"
       />
+      <button aria-label="Tìm" className="absolute top-1 right-1 grid size-10 place-items-center rounded-full hover:bg-white">
+        <SearchIcon strokeWidth={2.2} />
+      </button>
     </Form>
   );
 }

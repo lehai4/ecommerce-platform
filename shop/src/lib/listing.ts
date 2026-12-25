@@ -1,12 +1,16 @@
 import type { ProductQuery } from "./api";
 
-export const PAGE_SIZE = 12;
+export const PAGE_SIZE = 20;
+
+/** Discounted products, biggest discount first */
+export const SALE_HREF = "/san-pham?giam-gia=1&sap-xep=giam-nhieu";
 
 export const SORTS = [
   { value: "moi-nhat", label: "Mới nhất", api: "newest" },
   { value: "ban-chay", label: "Bán chạy", api: "best_selling" },
   { value: "gia-tang", label: "Giá thấp đến cao", api: "price_asc" },
   { value: "gia-giam", label: "Giá cao đến thấp", api: "price_desc" },
+  { value: "giam-nhieu", label: "Giảm nhiều", api: "discount_desc" },
   { value: "danh-gia", label: "Đánh giá cao", api: "rating_desc" },
 ] as const;
 
@@ -24,6 +28,7 @@ export type Filters = {
   max?: number;
   rating?: number;
   inStock?: true;
+  onSale?: true;
   sort: (typeof SORTS)[number]["value"];
   page: number;
 };
@@ -50,6 +55,7 @@ export function readFilters(params: SearchParams): Filters {
     max: swap ? min : max,
     rating: toInt(params.sao, 1, 5),
     inStock: params["con-hang"] === "1" ? true : undefined,
+    onSale: params["giam-gia"] === "1" ? true : undefined,
     sort: SORTS.find((s) => s.value === params["sap-xep"])?.value ?? "moi-nhat",
     page: toInt(params.trang, 1, 10_000) ?? 1,
   };
@@ -64,6 +70,7 @@ export function listingHref(base: string, filters: Filters, change: Partial<Filt
   if (f.max) params.set("gia-den", String(f.max));
   if (f.rating) params.set("sao", String(f.rating));
   if (f.inStock) params.set("con-hang", "1");
+  if (f.onSale) params.set("giam-gia", "1");
   if (f.sort !== "moi-nhat") params.set("sap-xep", f.sort);
   if (f.page > 1) params.set("trang", String(f.page));
   const query = params.toString();
@@ -77,6 +84,7 @@ export const toQuery = (f: Filters, category?: string): ProductQuery => ({
   maxPrice: f.max,
   minRating: f.rating,
   inStock: f.inStock,
+  onSale: f.onSale,
   sort: SORTS.find((s) => s.value === f.sort)?.api,
   page: f.page,
   offset: PAGE_SIZE,

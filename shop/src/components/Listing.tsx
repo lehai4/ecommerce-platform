@@ -17,9 +17,9 @@ const FilterLink = ({ href, active, children }: { href: string; active: boolean;
       href={href}
       scroll={false}
       aria-current={active || undefined}
-      className={`flex items-center gap-2.5 py-1.5 hover:text-brand ${active ? "font-semibold text-brand" : ""}`}
+      className={`flex items-center gap-2.5 py-1.5 underline-offset-4 hover:underline ${active ? "font-semibold" : ""}`}
     >
-      <span className={`grid size-5 shrink-0 place-items-center rounded-md border ${active ? "border-brand bg-brand text-white" : "border-line bg-white"}`}>
+      <span className={`grid size-5 shrink-0 place-items-center rounded-md border ${active ? "border-ink bg-ink text-white" : "border-[#b9b2aa] bg-white"}`}>
         {active && <CheckIcon width={14} height={14} strokeWidth={3} />}
       </span>
       {children}
@@ -29,7 +29,7 @@ const FilterLink = ({ href, active, children }: { href: string; active: boolean;
 
 const FilterGroup = ({ title, children }: { title: string; children: ReactNode }) => (
   <section>
-    <h2 className="font-semibold">{title}</h2>
+    <h2 className="text-lg">{title}</h2>
     {children}
   </section>
 );
@@ -65,23 +65,24 @@ export default async function Listing({
       href: href({ min: undefined, max: undefined }),
     },
     filters.rating && { label: `Từ ${filters.rating} sao`, href: href({ rating: undefined }) },
+    filters.onSale && { label: "Đang giảm giá", href: href({ onSale: undefined }) },
     filters.inStock && { label: "Còn hàng", href: href({ inStock: undefined }) },
   ].filter((c) => !!c);
 
   const keep = [...new URLSearchParams(href({ min: undefined, max: undefined }).split("?")[1] ?? "")];
 
   return (
-    <div className="mt-6 gap-10 lg:grid lg:grid-cols-[230px_minmax(0,1fr)]">
-      <div className="mb-5 flex items-start justify-between gap-3 max-lg:flex-wrap lg:block">
+    <div className="mt-5 gap-10 sm:mt-7 lg:grid lg:grid-cols-[236px_minmax(0,1fr)]">
+      <div className="mb-3 flex items-start justify-between gap-3 max-lg:flex-wrap lg:block">
         <div className="max-lg:contents">
           <FilterPanel active={chips.length}>
-            <div className="space-y-7 text-[15px]">
+            <div className="space-y-7">
               {subcategories.length > 0 && (
                 <FilterGroup title="Danh mục">
                   <ul className="mt-2">
                     {subcategories.map((c) => (
                       <li key={c.id}>
-                        <Link href={`/danh-muc/${c.slug}`} className="block py-1.5 hover:text-brand">
+                        <Link href={`/danh-muc/${c.slug}`} className="block py-1.5 underline-offset-4 hover:underline">
                           {c.name}
                         </Link>
                       </li>
@@ -128,6 +129,12 @@ export default async function Listing({
               <FilterGroup title="Tình trạng">
                 <ul className="mt-2">
                   <FilterLink
+                    active={!!filters.onSale}
+                    href={href({ onSale: filters.onSale ? undefined : true })}
+                  >
+                    Đang giảm giá
+                  </FilterLink>
+                  <FilterLink
                     active={!!filters.inStock}
                     href={href({ inStock: filters.inStock ? undefined : true })}
                   >
@@ -144,7 +151,7 @@ export default async function Listing({
       </div>
 
       <section aria-label="Sản phẩm">
-        <div className="mb-5 flex min-h-11 items-center justify-between gap-4">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
           <div className="flex flex-wrap items-center gap-2">
             <p className="mr-1 text-muted">{formatNumber(total)} sản phẩm</p>
             {chips.map((c) => (
@@ -152,7 +159,7 @@ export default async function Listing({
                 key={c.label}
                 href={c.href}
                 scroll={false}
-                className="flex items-center gap-1.5 rounded-full bg-brand-soft py-1.5 pr-2.5 pl-3.5 text-sm font-medium text-brand-dark hover:bg-brand hover:text-white"
+                className="flex items-center gap-1.5 rounded-full bg-lime py-1.5 pr-2.5 pl-3.5 text-sm font-medium hover:bg-[#c6e740]"
               >
                 <span className="sr-only">Bỏ lọc </span>
                 {c.label}
@@ -160,17 +167,28 @@ export default async function Listing({
               </Link>
             ))}
           </div>
-          <div className="max-lg:hidden">
-            <SortSelect value={href({})} options={SORTS.map((s) => ({ label: s.label, href: href({ sort: s.value }) }))} />
-          </div>
+          <ul aria-label="Sắp xếp" className="flex gap-0.5 text-[15px] max-lg:hidden">
+            {SORTS.map((s) => (
+              <li key={s.value}>
+                <Link
+                  href={href({ sort: s.value })}
+                  scroll={false}
+                  aria-current={s.value === filters.sort || undefined}
+                  className={`flex h-10 items-center rounded-full px-3.5 ${s.value === filters.sort ? "bg-ink text-white" : "hover:bg-soft"}`}
+                >
+                  {s.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
         </div>
         {data.length > 0 ? (
           <>
-            <ProductGrid products={data} eager={4} />
+            <ProductGrid products={data} eager={4} narrow />
             <Pagination page={filters.page} pages={pages} href={(page) => href({ page })} label="Các trang sản phẩm" />
           </>
         ) : (
-          <div className="rounded-2xl bg-surface px-6 py-16 text-center">
+          <div className="rounded-[22px] bg-soft px-6 py-16 text-center">
             <p className="text-lg font-semibold">
               {total > 0 ? "Trang này không có sản phẩm" : "Không tìm thấy sản phẩm phù hợp"}
             </p>
@@ -183,7 +201,7 @@ export default async function Listing({
             </p>
             <Link
               href={total > 0 ? href({}) : chips.length > 0 ? base : "/san-pham"}
-              className="mt-5 inline-flex h-11 items-center rounded-xl bg-brand px-5 font-medium text-white hover:bg-brand-dark"
+              className="pill mt-5"
             >
               {total > 0 ? "Về trang đầu" : chips.length > 0 ? "Bỏ tất cả bộ lọc" : "Xem tất cả sản phẩm"}
             </Link>

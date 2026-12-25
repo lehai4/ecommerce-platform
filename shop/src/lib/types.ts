@@ -26,7 +26,8 @@ export type Category = {
   slug: string;
   description: string | null;
   image: string | null;
-  _count: { products: number };
+  /** Products on sale in this category, without those below it */
+  activeCount: number;
   children: Category[];
 };
 

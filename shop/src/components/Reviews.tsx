@@ -30,15 +30,15 @@ export default async function Reviews({
   };
 
   return (
-    <section id="danh-gia" className="mt-16 border-t border-line pt-10">
-      <h2 className="text-2xl font-bold tracking-tight">Đánh giá</h2>
+    <section id="danh-gia" className="mt-16 sm:mt-20">
+      <h2 className="text-[26px] sm:text-4xl">Đánh giá</h2>
       {summary.count === 0 ? (
         <p className="mt-3 text-muted">Chưa có đánh giá nào cho sản phẩm này.</p>
       ) : (
         <div className="mt-6 grid grid-cols-1 gap-10 md:grid-cols-[260px_minmax(0,1fr)]">
           <div>
             <p className="flex items-center gap-3">
-              <span className="text-5xl font-bold tracking-tight">{formatRating(summary.average)}</span>
+              <span className="text-5xl font-semibold tracking-tight">{formatRating(summary.average)}</span>
               <span>
                 <Stars value={summary.average} size={18} />
                 <span className="mt-1 block text-sm text-muted">{summary.count} đánh giá</span>
@@ -66,7 +66,7 @@ export default async function Reviews({
                       <Link
                         href={href({ rating: active ? undefined : d.rating })}
                         aria-current={active || undefined}
-                        className={`${style} ${active ? "bg-brand-soft font-semibold" : "hover:bg-surface"}`}
+                        className={`${style} ${active ? "bg-soft font-semibold" : "hover:bg-soft"}`}
                       >
                         {row}
                       </Link>
@@ -78,7 +78,7 @@ export default async function Reviews({
               })}
             </ul>
             {rating && (
-              <Link href={href({})} className="mt-2 inline-block py-2 font-medium text-brand">
+              <Link href={href({})} className="mt-2 inline-block py-2 font-medium underline underline-offset-4">
                 Xem tất cả đánh giá
               </Link>
             )}
@@ -96,7 +96,7 @@ export default async function Reviews({
                   </p>
                   {r.comment && <p className="mt-2 max-w-prose whitespace-pre-line break-words">{r.comment}</p>}
                   {r.reply && (
-                    <div className="mt-3 max-w-prose rounded-xl bg-surface p-4">
+                    <div className="mt-3 max-w-prose rounded-2xl bg-soft p-4">
                       <p className="text-sm font-semibold">{SHOP.name} trả lời</p>
                       <p className="mt-1 whitespace-pre-line break-words">{r.reply}</p>
                     </div>
