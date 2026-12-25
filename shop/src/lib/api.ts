@@ -8,15 +8,15 @@ type Query = Record<string, string | number | boolean | undefined>;
 
 /**
  * Reads public data. Returns null when the API answers 404.
- * `revalidate`: seconds to keep the answer, 0 for never.
+ * `revalidate`: seconds to keep the answer, 0 for never. `tag`: name to renew it earlier.
  */
-async function get<T>(path: string, query: Query = {}, revalidate = 30): Promise<T | null> {
+async function get<T>(path: string, query: Query = {}, revalidate = 30, tag?: string): Promise<T | null> {
   const url = new URL(path, API_URL);
   for (const [key, value] of Object.entries(query)) {
     if (value !== undefined && value !== "") url.searchParams.set(key, String(value));
   }
   const res = await fetch(url, {
-    next: { revalidate },
+    next: { revalidate, tags: tag ? [tag] : undefined },
     signal: AbortSignal.timeout(8000),
   });
   if (res.status === 404) return null;
@@ -48,8 +48,10 @@ export const getProduct = cache((slug: string) =>
   get<Product>(`/product/${encodeURIComponent(slug)}`, {}, 0),
 );
 
+export const reviewsTag = (productId: string) => `reviews-${productId}`;
+
 export const getReviews = (productId: string, query: { page: number; rating?: number }) =>
-  get<ReviewPage>(`/review/product/${productId}`, { ...query, offset: 5 });
+  get<ReviewPage>(`/review/product/${productId}`, { ...query, offset: 5 }, 30, reviewsTag(productId));
 
 /** Number of products in the category and everything below it */
 const total = (c: Category): number =>

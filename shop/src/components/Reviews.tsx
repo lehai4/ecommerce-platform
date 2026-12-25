@@ -88,7 +88,7 @@ export default async function Reviews({
               {data.map((r) => (
                 <li key={r.id} className="py-5 first:pt-0">
                   <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <span className="font-semibold">{r.author}</span>
+                    <span className="font-semibold">{r.author === "Customer" ? "Khách hàng" : r.author}</span>
                     <Stars value={r.rating} />
                     <time dateTime={r.createdAt} className="text-sm text-muted">
                       {formatDate(r.createdAt)}

@@ -4,9 +4,9 @@ import Link from "next/link";
 import { useActionState, useState, type ReactNode } from "react";
 import { placeOrder } from "@/actions/checkout";
 import { formatMoney } from "@/lib/format";
-import { PROVINCES } from "@/lib/provinces";
 import type { Address, Cart, PaymentMethod } from "@/lib/types";
-import { Field, Select, TextArea } from "./Field";
+import DeliveryFields from "./DeliveryFields";
+import { TextArea } from "./Field";
 import ProductImage from "./ProductImage";
 import StateForm, { FormError } from "./StateForm";
 import Totals from "./Totals";
@@ -53,7 +53,6 @@ export default function CheckoutForm({
   const [payment, setPayment] = useState<PaymentMethod>("COD");
   // An address deleted meanwhile is not in the list any more
   const chosen = addresses.some((a) => a.id === address) ? address : "";
-  const field = (key: string) => ({ name: key, defaultValue: state.values?.[key], error: state.errors?.[key] });
   return (
     <StateForm
       state={state}
@@ -80,34 +79,7 @@ export default function CheckoutForm({
           )}
           {!chosen && (
             <div className="grid gap-5 sm:grid-cols-2">
-              <Field
-                label="Tên người nhận"
-                autoComplete="name"
-                maxLength={100}
-                {...field("name")}
-                defaultValue={state.values?.name ?? name}
-              />
-              <Field label="Số điện thoại" type="tel" autoComplete="tel" maxLength={20} {...field("phone")} />
-              <div className="sm:col-span-2">
-                <Field
-                  label="Số nhà, tên đường"
-                  autoComplete="address-line1"
-                  maxLength={150}
-                  {...field("street")}
-                />
-              </div>
-              <Field label="Phường, xã" autoComplete="address-level2" maxLength={80} {...field("ward")} />
-              <Select
-                label="Tỉnh, thành phố"
-                autoComplete="address-level1"
-                {...field("province")}
-                defaultValue={state.values?.province ?? ""}
-              >
-                <option value="">Chọn tỉnh, thành phố</option>
-                {PROVINCES.map((p) => (
-                  <option key={p}>{p}</option>
-                ))}
-              </Select>
+              <DeliveryFields values={{ name, ...state.values }} errors={state.errors} />
               {signedIn && (
                 <label className="flex cursor-pointer items-center gap-3 sm:col-span-2">
                   <input type="checkbox" name="save" defaultChecked className="size-5 accent-ink" />
@@ -130,7 +102,7 @@ export default function CheckoutForm({
           </div>
         </section>
 
-        <TextArea label="Ghi chú cho shop (không bắt buộc)" maxLength={500} {...field("note")} />
+        <TextArea label="Ghi chú cho shop (không bắt buộc)" maxLength={500} name="note" defaultValue={state.values?.note} />
       </div>
 
       <section aria-label="Đơn hàng" className="rounded-[22px] bg-soft p-6 lg:sticky lg:top-28">

@@ -1,10 +1,11 @@
 "use server";
 
+import { refresh } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { ACCESS, CART, REFRESH, tokenCookies, type Tokens } from "@/lib/cookies";
 import { explain } from "@/lib/errors";
-import { ApiError, call, safePath } from "@/lib/session";
+import { ApiError, call, getUser, safePath } from "@/lib/session";
 
 export type FormState = {
   /** About the whole form */
@@ -14,6 +15,8 @@ export type FormState = {
   /** What was filled in, to show it again. Never passwords. */
   values?: Record<string, string>;
   done?: boolean;
+  /** Different after every success */
+  changed?: number;
 };
 
 const text = (form: FormData, name: string) => String(form.get(name) ?? "").trim();
@@ -25,6 +28,9 @@ const passwordError = (password: string) =>
   password.length >= 8 && /[a-z]/.test(password) && /\d/.test(password)
     ? undefined
     : "Cần ít nhất 8 ký tự, có chữ thường và số.";
+
+const nameError = (name: string) =>
+  name && name.length <= 100 ? undefined : "Nhập tên của bạn, tối đa 100 ký tự.";
 
 const failed = (errors: Record<string, string | undefined>) => {
   const list = Object.entries(errors).filter((e): e is [string, string] => !!e[1]);
@@ -70,7 +76,7 @@ export async function register(_: FormState, form: FormData): Promise<FormState>
   const password = String(form.get("password") ?? "");
   const values = { name, email };
   const errors = failed({
-    name: name && name.length <= 100 ? undefined : "Nhập tên của bạn, tối đa 100 ký tự.",
+    name: nameError(name),
     email: emailError(email),
     password: passwordError(password),
   });
@@ -119,4 +125,40 @@ export async function resetPassword(_: FormState, form: FormData): Promise<FormS
     return { error: explain(error) };
   }
   return { done: true };
+}
+
+export async function updateName(_: FormState, form: FormData): Promise<FormState> {
+  const name = text(form, "name");
+  const values = { name };
+  const errors = failed({ name: nameError(name) });
+  if (errors) return { errors, values };
+  try {
+    await call("/user", { method: "PATCH", body: { name } });
+  } catch (error) {
+    return { error: explain(error), values };
+  }
+  refresh();
+  return { done: true, values };
+}
+
+/** Changes the password and signs out all other devices */
+export async function changePassword(_: FormState, form: FormData): Promise<FormState> {
+  const currentPassword = String(form.get("currentPassword") ?? "");
+  const password = String(form.get("password") ?? "");
+  const errors = failed({
+    currentPassword: currentPassword ? undefined : "Nhập mật khẩu hiện tại.",
+    password: passwordError(password),
+  });
+  if (errors) return { errors };
+  try {
+    const { email } = await getUser();
+    await call("/user", { method: "PATCH", body: { currentPassword, password } });
+    await call("/logoutAll", { method: "POST" });
+    await signIn(email, password);
+  } catch (error) {
+    return error instanceof ApiError && /current password/i.test(error.message)
+      ? { errors: { currentPassword: explain(error) } }
+      : { error: explain(error) };
+  }
+  return { done: true, changed: Date.now() };
 }

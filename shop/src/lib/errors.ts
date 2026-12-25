@@ -15,6 +15,15 @@ const MESSAGES: [RegExp, string][] = [
   [/^E-mail already in use/, "Email này đã có tài khoản."],
   [/^Must be an e-mail/, "Email không hợp lệ."],
   [/^This link is invalid or has expired/, "Đường dẫn đã hết hạn hoặc đã được dùng. Bạn yêu cầu đường dẫn mới nhé."],
+  [/^Only pending orders can be cancelled/, "Shop đã xử lý đơn này nên không hủy được nữa. Bạn liên hệ shop để được giúp."],
+  [/^Cannot change order/, "Đơn này không hủy được nữa."],
+  [/^Order not found/, "Không tìm thấy đơn hàng này."],
+  [/^You can only review/, "Chỉ đánh giá được sản phẩm trong đơn đã giao."],
+  [/^You already reviewed/, "Bạn đã đánh giá sản phẩm này rồi."],
+  [/^Review not found/, "Đánh giá này không còn nữa."],
+  [/^Address not found/, "Địa chỉ này không còn được lưu."],
+  [/^You can save up to (\d+) addresses/, "Bạn lưu được tối đa $1 địa chỉ. Bạn xóa bớt rồi thêm lại nhé."],
+  [/^Invalid current password/, "Mật khẩu hiện tại không đúng."],
   [/^phone is not valid/, "Số điện thoại không hợp lệ."],
 ];
 

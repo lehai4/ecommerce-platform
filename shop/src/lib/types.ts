@@ -98,8 +98,10 @@ export type Order = Omit<OrderSummary, "_count"> & {
   paymentMethod: PaymentMethod;
   subtotal: string;
   discountTotal: string;
+  history: { id: string; status: OrderStatus; createdAt: string }[];
   items: {
     id: string;
+    productId: string | null;
     productName: string;
     productPicture: string | null;
     unitPrice: string;
@@ -130,3 +132,23 @@ export type Address = {
 };
 
 export type User = { id: string; email: string; name: string | null };
+
+export type MyReview = {
+  id: string;
+  productId: string;
+  rating: number;
+  comment: string | null;
+  reply: string | null;
+  status: "VISIBLE" | "HIDDEN";
+  createdAt: string;
+  product: { name: string; urlName: string; picture: string | null };
+};
+
+/** Product of a delivered order that the customer has not reviewed */
+export type ToReview = {
+  orderId: string;
+  orderCode: string;
+  productId: string;
+  productName: string;
+  productPicture: string | null;
+};

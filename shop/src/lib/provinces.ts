@@ -32,3 +32,12 @@ export const PROVINCES = [
   "Tuyên Quang",
   "Vĩnh Long",
 ];
+
+/** The parts of a saved address, to edit it. One written another way stays whole in `street`. */
+export function splitAddress(address: string) {
+  const parts = address.split(", ");
+  const province = parts[parts.length - 1];
+  return parts.length >= 3 && PROVINCES.includes(province)
+    ? { street: parts.slice(0, -2).join(", "), ward: parts[parts.length - 2], province }
+    : { street: address, ward: "", province: "" };
+}

@@ -1,12 +1,12 @@
 import { formatRating } from "@/lib/format";
 
-const PATH = "m12 2.6 2.9 6 6.6.9-4.8 4.6 1.2 6.5-5.9-3.2-5.9 3.2 1.2-6.5L2.5 9.5l6.6-.9z";
+export const STAR_PATH = "m12 2.6 2.9 6 6.6.9-4.8 4.6 1.2 6.5-5.9-3.2-5.9 3.2 1.2-6.5L2.5 9.5l6.6-.9z";
 
 export default function Stars({ value, size = 16 }: { value: number; size?: number }) {
   const row = (
     <svg width={size * 5} height={size} viewBox="0 0 120 24" fill="currentColor" aria-hidden className="block max-w-none">
       {[0, 1, 2, 3, 4].map((i) => (
-        <path key={i} d={PATH} transform={`translate(${i * 24} 0)`} />
+        <path key={i} d={STAR_PATH} transform={`translate(${i * 24} 0)`} />
       ))}
     </svg>
   );

@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { ACCESS, CART } from "./cookies";
-import type { Cart } from "./types";
+import type { Cart, User } from "./types";
 
 const API_URL = process.env.API_URL || "http://localhost:8070";
 
@@ -46,6 +46,9 @@ export const isSignedIn = async () => (await cookies()).has(ACCESS);
 export async function requireSignIn(path: string) {
   if (!(await isSignedIn())) redirect(`/dang-nhap?tiep=${encodeURIComponent(path)}`);
 }
+
+/** The signed-in customer. Read once per request. */
+export const getUser = cache(() => call<User>("/user"));
 
 const EMPTY: Cart = {
   token: null,

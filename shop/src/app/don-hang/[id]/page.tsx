@@ -1,13 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import CancelOrder from "@/components/CancelOrder";
 import CopyButton from "@/components/CopyButton";
+import OrderProgress from "@/components/OrderProgress";
 import ProductImage from "@/components/ProductImage";
 import Totals from "@/components/Totals";
+import { ArrowIcon } from "@/components/icons";
 import { formatDate, formatMoney } from "@/lib/format";
 import { ORDER_STATUS } from "@/lib/orders";
-import { ApiError, call, isSignedIn, requireSignIn } from "@/lib/session";
-import type { Order, Payment } from "@/lib/types";
+import { ApiError, call, requireSignIn } from "@/lib/session";
+import type { MyReview, Order, Payment, ToReview } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Đơn hàng", robots: { index: false } };
 
@@ -82,11 +85,23 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/do
     if (error instanceof ApiError && [400, 404].includes(error.status)) notFound();
     throw error;
   });
+  const canReview =
+    !token &&
+    order.status === "DELIVERED" &&
+    (await call<{ reviews: MyReview[]; toReview: ToReview[] }>("/review/mine")).toReview.some(
+      (r) => r.orderId === order.id,
+    );
   const status = ORDER_STATUS[order.status];
   const transfer = order.paymentMethod === "BANK_TRANSFER";
   const paid = payment.status === "PAID";
   return (
     <div className="wrap pt-3">
+      {!token && (
+        <Link href="/tai-khoan" className="mb-1 inline-flex items-center gap-2 py-2 underline-offset-4 hover:underline">
+          <ArrowIcon width={18} height={18} className="rotate-180" />
+          Tất cả đơn hàng
+        </Link>
+      )}
       <div className={`rounded-[22px] px-6 py-8 sm:p-10 ${status.color}`}>
         <h1 className="text-3xl leading-tight sm:text-5xl">{TITLES[order.status]}</h1>
         <p className="mt-2 sm:text-lg">
@@ -99,9 +114,16 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/do
           {payment.bankTransfer && payment.status === "UNPAID" && order.status !== "CANCELLED" && (
             <BankTransfer bank={payment.bankTransfer} />
           )}
+          <OrderProgress order={order} />
+          {canReview && (
+            <section className="flex flex-wrap items-center justify-between gap-4 rounded-[22px] bg-lime p-6">
+              <p className="text-lg font-medium">Bạn thấy sản phẩm thế nào?</p>
+              <Link href="/tai-khoan/danh-gia" className="pill">
+                Viết đánh giá
+              </Link>
+            </section>
+          )}
           <dl className="grid gap-x-8 gap-y-5 sm:grid-cols-[auto_1fr] [&_dt]:text-muted max-sm:[&_dt]:-mb-4">
-            <dt>Trạng thái</dt>
-            <dd className="font-medium">{status.label}</dd>
             <dt>Giao đến</dt>
             <dd className="min-w-0 break-words">
               <span className="font-medium">
@@ -114,6 +136,7 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/do
             <dd>
               {transfer ? "Chuyển khoản ngân hàng" : "Trả tiền khi nhận hàng"}
               {paid && ", đã thanh toán"}
+              {paid && order.status === "CANCELLED" && ". Shop sẽ liên hệ để hoàn tiền."}
               {payment.status === "REFUNDED" && ", đã hoàn tiền"}
             </dd>
             {order.note && (
@@ -123,6 +146,7 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/do
               </>
             )}
           </dl>
+          <CancelOrder id={order.id} token={token} pending={order.status === "PENDING"} />
           {token && (
             <p className="text-muted">
               Bạn lưu lại đường dẫn của trang này để xem đơn sau. Ai có đường dẫn cũng xem được đơn, nên đừng gửi cho

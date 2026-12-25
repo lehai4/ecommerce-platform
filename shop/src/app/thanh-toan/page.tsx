@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import CheckoutForm from "@/components/CheckoutForm";
-import { call, getCart, isSignedIn } from "@/lib/session";
-import type { Address, PaymentMethod, User } from "@/lib/types";
+import { call, getCart, getUser, isSignedIn } from "@/lib/session";
+import type { Address, PaymentMethod } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Đặt hàng", robots: { index: false } };
 
@@ -15,7 +15,7 @@ export default async function CheckoutPage() {
   const [methods, addresses, user] = await Promise.all([
     call<{ method: PaymentMethod; available: boolean }[]>("/order/payment-methods"),
     signedIn ? call<Address[]>("/address") : [],
-    signedIn ? call<User>("/user") : null,
+    signedIn ? getUser() : null,
   ]);
   return (
     <div className="wrap pt-6 sm:pt-10">
