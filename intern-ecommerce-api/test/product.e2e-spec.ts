@@ -433,6 +433,21 @@ describe('UserController (e2e)', () => {
       expect(names(response.body)).toEqual(['Brand2 wood table']);
     });
 
+    it('should list only discounted products, biggest discount first', async () => {
+      const response = await request(app.getHttpServer())
+        .get('/product?onSale=true&sort=discount_desc')
+        .expect(200);
+      const onSale = response.body.data.map((p) => p.discountPercentage);
+      expect(onSale.length).toBeGreaterThan(0);
+      expect(onSale.every((d) => d > 0)).toBe(true);
+      expect(onSale).toEqual([...onSale].sort((a, b) => b - a));
+
+      const all = await request(app.getHttpServer()).get('/product').expect(200);
+      expect(response.body.total).toEqual(
+        all.body.data.filter((p) => p.discountPercentage > 0).length,
+      );
+    });
+
     it('should not accept an unknown sort', async () => {
       await request(app.getHttpServer())
         .get('/product?sort=random')

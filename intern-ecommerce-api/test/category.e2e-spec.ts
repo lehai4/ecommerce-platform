@@ -226,6 +226,33 @@ describe('CategoryController (e2e)', () => {
     });
   });
 
+  describe('Get /category/tree', () => {
+    it('should count only the products on sale as active', async () => {
+      const find = async () => {
+        const response = await request(app.getHttpServer())
+          .get('/category/tree')
+          .expect(200);
+        return response.body.find((c) => c.activeCount > 0 || c._count.products > 0);
+      };
+      const before = await find();
+      expect(before.activeCount).toEqual(before._count.products);
+      expect(before.products).toBeUndefined();
+
+      const product = await prisma.product.findFirst({
+        where: { categories: { some: { id: before.id } } },
+      });
+      await prisma.product.update({
+        where: { id: product.id },
+        data: { status: 'DRAFT' },
+      });
+
+      const tree = await request(app.getHttpServer()).get('/category/tree');
+      const after = tree.body.find((c) => c.id === before.id);
+      expect(after.activeCount).toEqual(before.activeCount - 1);
+      expect(after._count.products).toEqual(before._count.products);
+    });
+  });
+
   describe('Get /category/id/:id', () => {
     it('should get category by id with default product pagination', async () => {
       const response = await request(app.getHttpServer())

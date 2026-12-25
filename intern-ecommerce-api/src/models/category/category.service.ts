@@ -30,7 +30,11 @@ const relatedSelect = { select: { id: true, name: true, slug: true } };
 /** A category with its sub-categories, for the tree */
 export type CategoryNode = Prisma.CategoryGetPayload<{
   include: { _count: { select: { products: true } } };
-}> & { children: CategoryNode[] };
+}> & {
+  /** Products on sale in the shop; `_count` also has drafts and archived ones */
+  activeCount: number;
+  children: CategoryNode[];
+};
 
 /** Responsible for managing categories in the database. */
 @Injectable()
@@ -79,10 +83,19 @@ export class CategoryService {
   async findTree(): Promise<CategoryNode[]> {
     const all = await this.prisma.category.findMany({
       orderBy: { name: 'asc' },
-      include: { _count: { select: { products: true } } },
+      include: {
+        _count: { select: { products: true } },
+        products: {
+          where: { status: ProductStatus.ACTIVE, deletedAt: null },
+          select: { id: true },
+        },
+      },
     });
     const nodes = new Map<string, CategoryNode>(
-      all.map((c) => [c.id, { ...c, children: [] }]),
+      all.map(({ products, ...c }) => [
+        c.id,
+        { ...c, activeCount: products.length, children: [] },
+      ]),
     );
     const roots: CategoryNode[] = [];
     for (const node of nodes.values()) {

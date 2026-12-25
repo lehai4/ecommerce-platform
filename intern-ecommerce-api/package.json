@@ -30,7 +30,8 @@
     "migrate:deploy": "npx prisma migrate deploy",
     "build:docker": "prisma migrate deploy && npm run start:prod",
     "seed:demo": "dotenv -e .env.local -- ts-node --transpile-only prisma/seed-demo.ts",
-    "seed:demo:clean": "dotenv -e .env.local -- ts-node --transpile-only prisma/seed-demo.ts --clean"
+    "seed:demo:clean": "dotenv -e .env.local -- ts-node --transpile-only prisma/seed-demo.ts --clean",
+    "seed:demo:photos": "dotenv -e .env.local -- ts-node --transpile-only prisma/seed-demo.ts --photos"
   },
   "dependencies": {
     "@nestjs/cli": "^8.2.6",

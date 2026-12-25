@@ -46,6 +46,7 @@ const SORT_ORDER: Record<ProductSort, Prisma.ProductOrderByWithRelationInput[]> 
     name_desc: [{ name: 'desc' }],
     best_selling: [{ soldCount: 'desc' }, { createdAt: 'desc' }],
     rating_desc: [{ ratingAverage: 'desc' }, { ratingCount: 'desc' }],
+    discount_desc: [{ discountPercentage: 'desc' }, { soldCount: 'desc' }],
   };
 
 /** Paginated result */
@@ -370,6 +371,7 @@ export class ProductService {
       minPrice,
       maxPrice,
       inStock,
+      onSale,
       minRating,
       sort = 'newest',
       page = 1,
@@ -400,6 +402,7 @@ export class ProductService {
         minPrice !== undefined ? { salePrice: { gte: minPrice } } : {},
         maxPrice !== undefined ? { salePrice: { lte: maxPrice } } : {},
         inStock ? { stock: { gt: 0 } } : {},
+        onSale ? { discountPercentage: { gt: 0 } } : {},
         minRating !== undefined ? { ratingAverage: { gte: minRating } } : {},
       ],
     };

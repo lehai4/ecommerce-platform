@@ -23,6 +23,7 @@ export const PRODUCT_SORTS = [
   'name_desc',
   'best_selling',
   'rating_desc',
+  'discount_desc',
 ] as const;
 export type ProductSort = typeof PRODUCT_SORTS[number];
 
@@ -80,6 +81,12 @@ export class FindProductsDto {
   @Transform(({ value }) => value === true || value === 'true' || value === '1')
   @IsBoolean()
   inStock?: boolean;
+
+  /** Only products with a discount */
+  @IsOptional()
+  @Transform(({ value }) => value === true || value === 'true' || value === '1')
+  @IsBoolean()
+  onSale?: boolean;
 
   /** Sort order, defaults to "newest"
    * @example "price_asc"

@@ -4,6 +4,7 @@
  *
  *   npm run seed:demo         -> removes previous demo data, then creates it again
  *   npm run seed:demo:clean   -> only removes demo data
+ *   npm run seed:demo:photos  -> only adds photos to demo products and categories without one
  *
  * Everything created here is marked so it can be removed safely:
  *   customers  *@demo.local     products  SKU "DEMO-..."
@@ -66,6 +67,34 @@ const PRODUCTS: { name: string; category: string; price: number; discount: numbe
   { name: 'Bộ dao nhà bếp 5 món', category: 'demo-gia-dung', price: 800000, discount: 0, stock: 20, popularity: 2 },
   { name: 'Đèn ngủ cảm ứng', category: 'demo-gia-dung', price: 300000, discount: 0, stock: 30, popularity: 1, status: ProductStatus.DRAFT },
 ];
+
+/** Free photos from unsplash.com, shown straight from their server */
+const photo = (id: string) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&q=80&w=1000`;
+const PRODUCT_PHOTOS: Record<string, string[]> = {
+  'Tai nghe Bluetooth Air S1': ['1606841837239-c5a1a4a07af7', '1572569511254-d8f925fe2cbb', '1606741965326-cb990ae01bb2'],
+  'Tai nghe chụp tai Studio P5': ['1505740106531-4243f3831c78', '1505740420928-5e560c06d30e'],
+  'Tai nghe có dây Basic E2': ['1742570922875-e5a60e950307'],
+  'Củ sạc nhanh 33W': ['1727885796960-70a0adfe40ef', '1586254116951-5263e2cdb44c'],
+  'Cáp USB-C bện dù 1m': ['1595756630452-736bc8ef3693'],
+  'Sạc dự phòng 10000mAh': ['1706275399494-fb26bbc5da63'],
+  'Giày chạy bộ Runner X': ['1542291026-7eec264c27ff'],
+  'Sandal quai ngang': ['1603487742131-4160ec999306'],
+  'Dép đi trong nhà': ['1662308076137-55d1e7aa6a2f', '1662308074084-8e2d73c353e6'],
+  'Balo laptop 15.6 inch': ['1553062407-98eeb64c6a62'],
+  'Túi đeo chéo mini': ['1620786514669-06e2340fce71', '1620786514684-ff35b5aae55e'],
+  'Ví da nam': ['1624538000860-24716b9050f2'],
+  'Bình giữ nhiệt 500ml': ['1789925941122-8162d3628b47'],
+  'Nồi chiên không dầu 4L': ['1695089028114-ce28248f0ab9'],
+  'Bộ dao nhà bếp 5 món': ['1602063238855-524c4d8b9b18'],
+};
+const CATEGORY_PHOTOS: Record<string, string> = {
+  'demo-dien-tu': '1606841837239-c5a1a4a07af7',
+  'demo-tai-nghe': '1505740106531-4243f3831c78',
+  'demo-sac-cap': '1727885796960-70a0adfe40ef',
+  'demo-giay-dep': '1542291026-7eec264c27ff',
+  'demo-tui-xach': '1553062407-98eeb64c6a62',
+  'demo-gia-dung': '1789925941122-8162d3628b47',
+};
 
 const FIRST = ['An', 'Bình', 'Chi', 'Dũng', 'Giang', 'Hà', 'Hải', 'Hương', 'Khánh', 'Lan', 'Linh', 'Minh', 'Nam', 'Ngọc', 'Phúc', 'Quân', 'Thảo', 'Trang', 'Tuấn', 'Vy'];
 const LAST = ['Nguyễn', 'Trần', 'Lê', 'Phạm', 'Hoàng', 'Võ', 'Đặng', 'Bùi'];
@@ -376,10 +405,36 @@ async function create() {
   );
 }
 
+/** Photos added by hand in the admin are kept */
+async function addPhotos() {
+  let added = 0;
+  const products = await prisma.product.findMany({
+    where: { sku: { startsWith: 'DEMO-' }, images: { none: {} } },
+  });
+  for (const p of products) {
+    const urls = (PRODUCT_PHOTOS[p.name] ?? []).map(photo).map((url) =>
+      // Tall bottle on white: add white at the sides instead of cutting it
+      p.name.startsWith('Bình') ? url.replace('fit=crop', 'fit=fill&fill=solid&fill-color=fff') : url,
+    );
+    if (!urls.length) continue;
+    await prisma.product.update({
+      where: { id: p.id },
+      data: { picture: urls[0], images: { create: urls.map((url, position) => ({ url, position })) } },
+    });
+    added++;
+  }
+  for (const [slug, id] of Object.entries(CATEGORY_PHOTOS)) {
+    await prisma.category.updateMany({ where: { slug, image: null }, data: { image: photo(id) } });
+  }
+  console.log(`Added photos to ${added} demo products`);
+}
+
 async function main() {
+  if (process.argv.includes('--photos')) return addPhotos();
   await clean();
   if (!process.argv.includes('--clean')) {
     await create();
+    await addPhotos();
   }
 }
 
