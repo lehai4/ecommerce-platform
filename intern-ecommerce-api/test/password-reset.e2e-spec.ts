@@ -15,6 +15,7 @@ describe('Password reset (e2e)', () => {
   let prisma: PrismaService;
   let mails: Mail[];
   let mailFails: boolean;
+  let failedMails: number;
 
   const post = (path: string, body: object) =>
     request(app.getHttpServer()).post(path).send(body);
@@ -45,7 +46,10 @@ describe('Password reset (e2e)', () => {
       .overrideProvider(MailService)
       .useValue({
         send: async (mail: Mail) => {
-          if (mailFails) throw new Error('SMTP is down');
+          if (mailFails) {
+            failedMails++;
+            throw new Error('SMTP is down');
+          }
           mails.push(mail);
         },
       })
@@ -66,6 +70,7 @@ describe('Password reset (e2e)', () => {
   beforeEach(async () => {
     mails = [];
     mailFails = false;
+    failedMails = 0;
     await prisma.user.deleteMany();
     await post('/user', { email, password: oldPassword }).expect(201);
   });
@@ -164,8 +169,8 @@ describe('Password reset (e2e)', () => {
   it('should not count a link that could not be sent', async () => {
     mailFails = true;
     await post('/password/forgot', { email }).expect(204);
-    await settle();
-    expect(await prisma.passwordReset.count()).toBe(0);
+    await waitFor(() => failedMails === 1);
+    await waitFor(async () => (await prisma.passwordReset.count()) === 0);
     mailFails = false;
     await requestToken();
   });
