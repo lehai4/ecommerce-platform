@@ -29,7 +29,10 @@ import { join } from 'path';
     ReviewModule,
     CartModule,
     ServeStaticModule.forRoot({
-      rootPath: join(__dirname, '..', 'storage'),
+      // Same folder ImageStorageService writes to
+      rootPath: join(process.cwd(), 'storage'),
+      // Only serve files: unknown URLs get a normal 404, not index.html
+      exclude: ['/(.*)'],
     }),
   ],
   providers: [
