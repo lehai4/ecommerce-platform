@@ -121,6 +121,20 @@ describe('Password reset (e2e)', () => {
     }
   });
 
+  it('should send admins to the admin site and customers to the shop', async () => {
+    // The first account is an admin
+    await requestToken();
+    await prisma.user.update({ where: { email }, data: { role: 'USER' } });
+    const token = await requestToken();
+    expect(mails.map((m) => m.subject)).toEqual([
+      'Reset your password',
+      'Đặt lại mật khẩu',
+    ]);
+    expect(mails[0].text).toContain('/auth/reset-password#token=');
+    expect(mails[1].text).toContain('/dat-lai-mat-khau#token=');
+    await post('/password/reset', { token, password: newPassword }).expect(204);
+  });
+
   it('should store only a hash of the token', async () => {
     const token = await requestToken();
     const [row] = await prisma.passwordReset.findMany();

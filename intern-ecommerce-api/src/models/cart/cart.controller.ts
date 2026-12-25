@@ -3,7 +3,6 @@ import {
   Controller,
   Delete,
   Get,
-  Headers,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -11,19 +10,16 @@ import {
   Req,
   UnauthorizedException,
 } from '@nestjs/common';
-import { JwtService } from '@nestjs/jwt';
 import { ApiHeader, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Request } from 'express';
 import { Public } from 'src/auth/public.decorator';
-import { accessJwtConfig } from 'src/config/jwt.config';
-import { CartOwner, CartService } from './cart.service';
+import { CartOwnerService } from './cart-owner.service';
+import { CartService } from './cart.service';
 import {
   AddCartItemDto,
   MergeCartDto,
   SetCartQuantityDto,
 } from './dto/cart-item.dto';
-
-const CART_TOKEN = 'x-cart-token';
 
 /**
  * Shopping cart for signed-in users and guests.
@@ -38,14 +34,14 @@ const CART_TOKEN = 'x-cart-token';
 export class CartController {
   constructor(
     private readonly cartService: CartService,
-    private readonly jwtService: JwtService,
+    private readonly cartOwner: CartOwnerService,
   ) {}
 
   @ApiOperation({ summary: 'Current cart with prices, totals and warnings' })
   @Public()
   @Get()
-  async get(@Req() req: Request, @Headers(CART_TOKEN) token?: string) {
-    return this.cartService.get(await this.owner(req, token));
+  async get(@Req() req: Request) {
+    return this.cartService.get(await this.cartOwner.fromRequest(req));
   }
 
   @ApiOperation({ summary: 'Adds a product to the cart' })
@@ -54,9 +50,8 @@ export class CartController {
   async add(
     @Req() req: Request,
     @Body() dto: AddCartItemDto,
-    @Headers(CART_TOKEN) token?: string,
   ) {
-    return this.cartService.addItem(await this.owner(req, token), dto.productId, dto.quantity);
+    return this.cartService.addItem(await this.cartOwner.fromRequest(req), dto.productId, dto.quantity);
   }
 
   @ApiOperation({ summary: 'Sets the quantity of a product (0 removes it)' })
@@ -66,9 +61,8 @@ export class CartController {
     @Req() req: Request,
     @Param('productId', ParseUUIDPipe) productId: string,
     @Body() dto: SetCartQuantityDto,
-    @Headers(CART_TOKEN) token?: string,
   ) {
-    return this.cartService.setQuantity(await this.owner(req, token), productId, dto.quantity);
+    return this.cartService.setQuantity(await this.cartOwner.fromRequest(req), productId, dto.quantity);
   }
 
   @ApiOperation({ summary: 'Removes a product from the cart' })
@@ -77,49 +71,30 @@ export class CartController {
   async remove(
     @Req() req: Request,
     @Param('productId', ParseUUIDPipe) productId: string,
-    @Headers(CART_TOKEN) token?: string,
   ) {
-    return this.cartService.removeItem(await this.owner(req, token), productId);
+    return this.cartService.removeItem(await this.cartOwner.fromRequest(req), productId);
   }
 
   @ApiOperation({ summary: 'Empties the cart' })
   @Public()
   @Delete()
-  async clear(@Req() req: Request, @Headers(CART_TOKEN) token?: string) {
-    return this.cartService.clear(await this.owner(req, token));
+  async clear(@Req() req: Request) {
+    return this.cartService.clear(await this.cartOwner.fromRequest(req));
   }
 
   @ApiOperation({ summary: 'Accepts the current prices (removes price-change warnings)' })
   @Public()
   @Post('accept-prices')
-  async acceptPrices(@Req() req: Request, @Headers(CART_TOKEN) token?: string) {
-    return this.cartService.acceptPrices(await this.owner(req, token));
+  async acceptPrices(@Req() req: Request) {
+    return this.cartService.acceptPrices(await this.cartOwner.fromRequest(req));
   }
 
   @ApiOperation({ summary: 'After sign in: moves the guest cart into the user cart' })
   @Public()
   @Post('merge')
   async merge(@Req() req: Request, @Body() dto: MergeCartDto) {
-    const { userId } = await this.owner(req);
+    const { userId } = await this.cartOwner.fromRequest(req);
     if (!userId) throw new UnauthorizedException('Sign in to merge your cart');
     return this.cartService.merge(userId, dto.guestToken);
-  }
-
-  /** Signed-in user if a valid token is sent, else the guest token */
-  private async owner(req: Request, guestToken?: string): Promise<CartOwner> {
-    const header = req.headers.authorization;
-    if (header?.startsWith('Bearer ')) {
-      try {
-        const payload = await this.jwtService.verifyAsync<{ sub: string }>(
-          header.slice('Bearer '.length),
-          { secret: accessJwtConfig.secret as string },
-        );
-        return { userId: payload.sub };
-      } catch {
-        // Expired/invalid session: let the client refresh instead of silently using a guest cart
-        throw new UnauthorizedException();
-      }
-    }
-    return { guestToken: guestToken?.trim() || undefined };
   }
 }

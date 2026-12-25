@@ -155,9 +155,9 @@ export class CartService {
     return this.get({ userId });
   }
 
-  /** Items to order for a signed-in user; refuses when something blocks the order */
-  async checkoutItems(userId: string) {
-    const view = await this.get({ userId });
+  /** Items to order; refuses when something blocks the order */
+  async checkoutItems(owner: CartOwner) {
+    const view = await this.get(owner);
     if (view.items.length === 0) {
       throw new BadRequestException('Your cart is empty');
     }

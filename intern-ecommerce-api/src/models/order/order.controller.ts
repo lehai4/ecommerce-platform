@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  Headers,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -9,9 +10,11 @@ import {
   Query,
   Req,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiHeader, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Request } from 'express';
+import { Public } from 'src/auth/public.decorator';
 import { IsAdmin } from 'src/common/decorators/is-admin.decorator';
+import { CartOwnerService } from '../cart/cart-owner.service';
 import { CancelOrderDto } from './dto/cancel-order.dto';
 import { CheckoutDto, CreateOrderDto } from './dto/create-order.dto';
 import { UpdatePaymentDto } from './dto/update-payment.dto';
@@ -26,20 +29,43 @@ type AuthUser = { userId: string; userRole: string };
 @ApiBearerAuth()
 @Controller('order')
 export class OrderController {
-  constructor(private readonly orderService: OrderService) {}
+  constructor(
+    private readonly orderService: OrderService,
+    private readonly cartOwner: CartOwnerService,
+  ) {}
 
   @ApiOperation({ summary: 'Places an order with the items in the cart' })
   @Post()
   create(@Req() request: Request, @Body() dto: CreateOrderDto) {
     const { userId } = request.user as AuthUser;
-    return this.orderService.create(userId, dto);
+    return this.orderService.create({ userId }, dto);
   }
 
+  /** Like the cart: a Bearer token selects the user's cart, else X-Cart-Token a guest's */
   @ApiOperation({ summary: 'Places an order with the items of my cart, then empties it' })
+  @ApiHeader({ name: 'X-Cart-Token', required: false, description: 'Guest cart token' })
+  @Public()
   @Post('checkout')
-  checkout(@Req() request: Request, @Body() dto: CheckoutDto) {
-    const { userId } = request.user as AuthUser;
-    return this.orderService.checkout(userId, dto);
+  async checkout(@Req() request: Request, @Body() dto: CheckoutDto) {
+    return this.orderService.checkout(await this.cartOwner.fromRequest(request), dto);
+  }
+
+  @ApiOperation({ summary: 'Payment methods and whether they can be used now' })
+  @Public()
+  @Get('payment-methods')
+  paymentMethods() {
+    return this.orderService.paymentMethods();
+  }
+
+  @ApiOperation({ summary: 'Order of a guest and how to pay it' })
+  @ApiHeader({ name: 'X-Order-Token', description: 'guestToken returned by the checkout' })
+  @Public()
+  @Get('guest/:id')
+  findForGuest(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Headers('x-order-token') token?: string,
+  ) {
+    return this.orderService.findForGuest(id, token);
   }
 
   @ApiOperation({ summary: 'Admin lists all orders (filter by status, search)' })

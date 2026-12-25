@@ -200,6 +200,72 @@ describe('Storefront (e2e)', () => {
     });
   });
 
+  describe('Guest checkout', () => {
+    const guestCart = async (productId: string, quantity = 1): Promise<string> =>
+      (await server().post('/cart/items').send({ productId, quantity }).expect(201)).body.token;
+
+    it('should order without an account and open the order only with its token', async () => {
+      const chair = await createProduct({ name: 'Chair', basePrice: 50, stock: 5 });
+      const cartToken = await guestCart(chair.id, 2);
+      const otherCart = await guestCart(chair.id);
+
+      const placed = (
+        await asGuest(server().post('/order/checkout'), cartToken).send(delivery).expect(201)
+      ).body;
+      expect(placed).toMatchObject({ total: '100', user: null, userId: null });
+      expect(placed.guestToken).toEqual(expect.any(String));
+      expect((await prisma.product.findUnique({ where: { id: chair.id } })).stock).toEqual(3);
+
+      // Only this guest's cart is emptied
+      const cart = async (t: string) => (await asGuest(server().get('/cart'), t)).body.itemCount;
+      expect(await cart(cartToken)).toEqual(0);
+      expect(await cart(otherCart)).toEqual(1);
+
+      const open = (t?: string) => {
+        const r = server().get(`/order/guest/${placed.id}`);
+        return t ? r.set({ 'X-Order-Token': t }) : r;
+      };
+      const res = await open(placed.guestToken).expect(200);
+      expect(res.body.order.code).toEqual(placed.code);
+      expect(res.body.payment).toMatchObject({ method: 'COD', status: 'UNPAID' });
+      await open().expect(404);
+      await open('wrong').expect(404);
+      await open(placed.guestToken.replace(/^./, (c) => (c === 'A' ? 'B' : 'A'))).expect(404);
+      await asCustomer(server().get(`/order/${placed.id}`)).expect(404);
+
+      // Admins handle it like any other order, without seeing the token
+      const admin = await asAdmin(server().get(`/order/${placed.id}`)).expect(200);
+      expect(admin.body.guestToken).toBeUndefined();
+      await deliver(placed.id);
+    });
+
+    it('should not order an empty cart, the same cart twice, or with a broken session', async () => {
+      const chair = await createProduct({ name: 'Chair', stock: 5 });
+      await guestCart(chair.id);
+      await server().post('/order/checkout').send(delivery).expect(400);
+      await asGuest(server().post('/order/checkout'), 'unknown').send(delivery).expect(400);
+
+      const cartToken = await guestCart(chair.id);
+      await asGuest(server().post('/order/checkout'), cartToken)
+        .set({ Authorization: 'Bearer broken' })
+        .send(delivery)
+        .expect(401);
+      const results = await Promise.all(
+        [1, 2].map(() => asGuest(server().post('/order/checkout'), cartToken).send(delivery)),
+      );
+      expect(results.filter((r) => r.status === 201)).toHaveLength(1);
+      expect(await prisma.order.count()).toEqual(1);
+      expect((await prisma.product.findUnique({ where: { id: chair.id } })).stock).toEqual(4);
+    });
+
+    it('should not give a guest token to signed-in customers', async () => {
+      const chair = await createProduct({ name: 'Chair' });
+      await asCustomer(server().post('/cart/items')).send({ productId: chair.id, quantity: 1 });
+      const res = await asCustomer(server().post('/order/checkout')).send(delivery).expect(201);
+      expect(res.body.guestToken).toBeNull();
+    });
+  });
+
   describe('Prices in VND', () => {
     it('should only accept whole, positive prices', async () => {
       for (const basePrice of [19.99, -1000]) {
@@ -225,6 +291,25 @@ describe('Storefront (e2e)', () => {
   });
 
   describe('Payments', () => {
+    it('should offer bank transfer only when the account is configured', async () => {
+      const { BANK_ID, BANK_ACCOUNT_NO } = process.env;
+      const transfer = async () =>
+        (await server().get('/order/payment-methods').expect(200)).body.find(
+          (m) => m.method === 'BANK_TRANSFER',
+        ).available;
+      try {
+        process.env.BANK_ID = '';
+        process.env.BANK_ACCOUNT_NO = '';
+        expect(await transfer()).toBe(false);
+        process.env.BANK_ID = 'VCB';
+        process.env.BANK_ACCOUNT_NO = '123';
+        expect(await transfer()).toBe(true);
+      } finally {
+        process.env.BANK_ID = BANK_ID ?? '';
+        process.env.BANK_ACCOUNT_NO = BANK_ACCOUNT_NO ?? '';
+      }
+    });
+
     it('should mark cash on delivery orders paid when delivered', async () => {
       const chair = await createProduct({ name: 'Chair' });
       const placed = await order([{ productId: chair.id, quantity: 1 }]);

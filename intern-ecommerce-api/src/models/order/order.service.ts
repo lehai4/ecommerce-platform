@@ -17,11 +17,12 @@ import { randomBytes } from 'crypto';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { lockRows } from 'src/util/lock-rows';
 import { discounted, vnd } from 'src/util/money';
-import { CartService } from '../cart/cart.service';
+import { CartOwner, CartService } from '../cart/cart.service';
 import { CheckoutDto, CreateOrderDto } from './dto/create-order.dto';
 import { UpdatePaymentDto } from './dto/update-payment.dto';
 import { FindOrdersDto } from './dto/find-orders.dto';
 import { UpdateOrderStatusDto } from './dto/update-order-status.dto';
+import { guestOrderToken, isGuestOrderToken } from './guest-order-token';
 import { canTransition, ORDER_STATUS_TRANSITIONS } from './order-status';
 import { recordStockMovement } from '../stock/record-stock-movement';
 
@@ -66,18 +67,19 @@ export class OrderService {
     private readonly cartService: CartService,
   ) {}
 
-  /** Places an order for the logged user.
+  /** Places an order for a signed-in user, or for a guest with a cart.
    *
    * Runs in one transaction with the products locked, so simultaneous orders
    * cannot sell the same item twice. Prices are copied from the products so
    * later edits don't change the order. With `fromCart`, the ordered products
-   * also leave the user's cart.
+   * also leave the cart.
    */
   async create(
-    userId: string,
+    owner: CartOwner,
     dto: CreateOrderDto,
     fromCart = false,
   ): Promise<OrderWithDetails> {
+    const userId = owner.userId ?? null;
     const quantities = new Map<string, number>();
     for (const item of dto.items) {
       quantities.set(
@@ -93,7 +95,10 @@ export class OrderService {
       if (fromCart) {
         // A second click waits for the lock, then finds the cart already empty
         const { count } = await tx.cartItem.deleteMany({
-          where: { cart: { userId }, productId: { in: productIds } },
+          where: {
+            cart: userId ? { userId } : { guestToken: owner.guestToken ?? '' },
+            productId: { in: productIds },
+          },
         });
         if (count !== productIds.length) {
           throw new ConflictException(
@@ -159,7 +164,7 @@ export class OrderService {
       const order = await tx.order.create({
         data: {
           code: this.generateCode(),
-          user: { connect: { id: userId } },
+          user: userId ? { connect: { id: userId } } : undefined,
           customerName: dto.customerName.trim(),
           phone: dto.phone.trim(),
           shippingAddress: dto.shippingAddress.trim(),
@@ -291,15 +296,51 @@ export class OrderService {
     return this.changeStatus(id, OrderStatus.CANCELLED, userId, note, true);
   }
 
-  /** Places an order with the items of the user's cart and empties the cart */
-  async checkout(userId: string, dto: CheckoutDto): Promise<OrderWithDetails> {
-    const items = await this.cartService.checkoutItems(userId);
-    return this.create(userId, { ...dto, items }, true);
+  /** Places an order with the items of the cart and empties the cart.
+   *
+   * Guests also get the `guestToken` they need to open the order again.
+   */
+  async checkout(
+    owner: CartOwner,
+    dto: CheckoutDto,
+  ): Promise<OrderWithDetails & { guestToken: string | null }> {
+    const items = await this.cartService.checkoutItems(owner);
+    const order = await this.create(owner, { ...dto, items }, true);
+    return {
+      ...order,
+      guestToken: owner.userId ? null : guestOrderToken(order.id),
+    };
+  }
+
+  /** An order and how to pay it, for a guest who has its token */
+  async findForGuest(id: string, token?: string) {
+    const order =
+      isGuestOrderToken(id, token) &&
+      (await this.prisma.order.findUnique({
+        where: { id },
+        include: orderInclude,
+      }));
+    if (!order) throw new NotFoundException('Order not found');
+    return { order, payment: this.paymentOf(order) };
+  }
+
+  /** What customers can choose at checkout */
+  paymentMethods(): { method: PaymentMethod; available: boolean }[] {
+    return [
+      { method: PaymentMethod.COD, available: true },
+      {
+        method: PaymentMethod.BANK_TRANSFER,
+        available: bankTransferConfig().configured,
+      },
+    ];
   }
 
   /** How to pay an order: amount, status and, for bank transfers, the QR code */
   async payment(id: string, userId: string, userRole: string) {
-    const order = await this.findOne(id, userId, userRole);
+    return this.paymentOf(await this.findOne(id, userId, userRole));
+  }
+
+  private paymentOf(order: OrderWithDetails) {
     const bank = bankTransferConfig();
     const amount = Number(order.total);
 
