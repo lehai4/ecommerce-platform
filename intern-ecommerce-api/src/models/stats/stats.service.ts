@@ -24,8 +24,8 @@ import { DashboardQueryDto } from './dto/dashboard-query.dto';
 
 const LOW_STOCK = 5;
 
-/** Raw SQL sums come back as floats: round money to cents */
-const money = (value: unknown) => Math.round(Number(value ?? 0) * 100) / 100;
+/** Raw SQL sums come back as floats: round money to whole VND */
+const money = (value: unknown) => Math.round(Number(value ?? 0));
 const MAX_DAYS = 366;
 
 
@@ -131,7 +131,7 @@ export class StatsService {
       revenue: money(delivered._sum.total),
       sales,
       orders: count,
-      averageOrderValue: count ? Math.round((sales / count) * 100) / 100 : 0,
+      averageOrderValue: count ? money(sales / count) : 0,
       itemsSold: items._sum.quantity ?? 0,
       newCustomers,
       collected: money(paid._sum.total),

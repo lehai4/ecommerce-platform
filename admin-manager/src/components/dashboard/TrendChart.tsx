@@ -26,11 +26,14 @@ const shortDate = (day: string) => {
 const TrendChart = ({
   data,
   format,
+  formatAxis = format,
   height = 240,
   label,
 }: {
   data: Point[];
   format: (value: number) => string;
+  /** Shorter labels for the axis. Default: `format` */
+  formatAxis?: (value: number) => string;
   height?: number;
   /** Name of the measure, shown in the tooltip */
   label: string;
@@ -64,7 +67,7 @@ const TrendChart = ({
             minTickGap={24}
           />
           <YAxis
-            tickFormatter={format}
+            tickFormatter={formatAxis}
             tick={{ fill: token.colorTextSecondary, fontSize: 12 }}
             axisLine={false}
             tickLine={false}

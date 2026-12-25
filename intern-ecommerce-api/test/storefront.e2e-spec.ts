@@ -200,6 +200,30 @@ describe('Storefront (e2e)', () => {
     });
   });
 
+  describe('Prices in VND', () => {
+    it('should only accept whole, positive prices', async () => {
+      for (const basePrice of [19.99, -1000]) {
+        await asAdmin(server().post('/product')).send({ name: 'Bad', basePrice }).expect(400);
+      }
+    });
+
+    it('should round discounts the same way in the product, cart and order', async () => {
+      const chair = await createProduct({ name: 'Chair', basePrice: 99999, discountPercentage: 15 });
+      expect(chair.salePrice).toEqual('84999'); // 84 999.15
+      const cart = await asCustomer(server().post('/cart/items'))
+        .send({ productId: chair.id, quantity: 3 })
+        .expect(201);
+      expect(cart.body).toMatchObject({ subtotal: 299997, discountTotal: 45000, total: 254997 });
+
+      const { body: order } = await asCustomer(server().post('/order/checkout'))
+        .send({ ...delivery, paymentMethod: 'BANK_TRANSFER' })
+        .expect(201);
+      expect(order).toMatchObject({ subtotal: '299997', discountTotal: '45000', total: '254997' });
+      const payment = await asCustomer(server().get(`/order/${order.id}/payment`)).expect(200);
+      expect(payment.body.bankTransfer.amount).toEqual(254997);
+    });
+  });
+
   describe('Payments', () => {
     it('should mark cash on delivery orders paid when delivered', async () => {
       const chair = await createProduct({ name: 'Chair' });

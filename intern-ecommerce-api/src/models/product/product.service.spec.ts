@@ -171,7 +171,7 @@ describe('ProductService', () => {
           searchText: 'brand3-black-wheelchair',
           basePrice: '70.00',
           discountPercentage: 5,
-          salePrice: 66.5,
+          salePrice: 67,
           stock: 7,
           description: 'Black wheelchair for offices',
           categories: { connect: [] },
@@ -205,7 +205,7 @@ describe('ProductService', () => {
           searchText: 'brand3-black-wheelchair',
           basePrice: '70.00',
           discountPercentage: 5,
-          salePrice: 66.5,
+          salePrice: 67,
           stock: 7,
           description: 'Black wheelchair for offices',
           categories: {

@@ -156,13 +156,15 @@ const ProductForm = ({
                 label="Base price"
                 rules={[{ required: true, message: "Please enter a price" }]}
               >
-                <InputNumber
+                <InputNumber<number>
                   size="large"
                   min={0}
-                  step={0.5}
-                  precision={2}
-                  prefix="$"
-                  placeholder="0.00"
+                  step={1000}
+                  precision={0}
+                  suffix="₫"
+                  placeholder="350.000"
+                  formatter={(v) => `${v ?? ""}`.replace(/\B(?=(\d{3})+$)/g, ".")}
+                  parser={(v) => (v ?? "").replace(/\D/g, "") as unknown as number}
                   style={{ width: "100%" }}
                 />
               </Form.Item>

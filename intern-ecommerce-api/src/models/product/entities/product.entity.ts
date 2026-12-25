@@ -33,10 +33,9 @@ export class Product implements Prisma.ProductUncheckedCreateInput {
   sku?: string | null;
 
   /**
-   * Product price not considering discounts.
-   * Saved as decimal, calculations should be handled
-   * with currency.js
-   * @example 70.00
+   * Product price in whole VND, not considering discounts.
+   * Calculations should use src/util/money
+   * @example 350000
    */
   basePrice: string | number | Prisma.Decimal;
 

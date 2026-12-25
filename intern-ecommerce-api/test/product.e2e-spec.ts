@@ -153,7 +153,7 @@ describe('UserController (e2e)', () => {
         .set({ Authorization: `Bearer ${adminToken}` })
         .send({
           name: 'Brand1 wheelchair',
-          basePrice: 199.99,
+          basePrice: 199990,
           discountPercentage: 10,
           stock: 16,
           description: 'Brand1 wheelchair for offices',
@@ -171,7 +171,7 @@ describe('UserController (e2e)', () => {
       expect(product.name).toEqual('Brand1 wheelchair');
       expect(product.urlName).toEqual('brand1-wheelchair');
       expect(product.picture).toEqual(null);
-      expect(product.basePrice).toEqual('199.99');
+      expect(product.basePrice).toEqual('199990');
       expect(product.discountPercentage).toEqual(10);
       expect(product.stock).toEqual(16);
       expect(product.description).toEqual('Brand1 wheelchair for offices');
@@ -184,7 +184,7 @@ describe('UserController (e2e)', () => {
         .set({ Authorization: `Bearer ${adminToken}` })
         .send({
           name: 'Brand1 wheelchair',
-          basePrice: 199.99,
+          basePrice: 199990,
           discountPercentage: 10,
           stock: 16,
           description: 'Brand1 wheelchair for offices',
@@ -207,7 +207,7 @@ describe('UserController (e2e)', () => {
           .set({ Authorization: `Bearer ${adminToken}` })
           .send({
             name: 'Brand1 wood table',
-            basePrice: 139.99,
+            basePrice: 139990,
             discountPercentage: 15,
             stock: 38,
             description: 'Brand 1 wood table for offices',
@@ -225,7 +225,7 @@ describe('UserController (e2e)', () => {
           .set({ Authorization: `Bearer ${adminToken}` })
           .send({
             name: '   BraND1    wOod  TabLe      ',
-            basePrice: 139.99,
+            basePrice: 139990,
           } as CreateProductDto)
           .expect(400),
       ).resolves.toMatchObject({
@@ -240,7 +240,7 @@ describe('UserController (e2e)', () => {
           .set({ Authorization: `Bearer ${adminToken}` })
           .send({
             name: 'Brand1 wheelchair',
-            basePrice: 199.99,
+            basePrice: 199990,
             categories: [...categoryIds, 'invalidId'],
           } as CreateProductDto)
           .expect(404),
@@ -400,14 +400,14 @@ describe('UserController (e2e)', () => {
         .get('/product?sort=price_asc')
         .expect(200);
 
-      // Brand2 costs 123 with 8% off = 113.16
+      // Brand2 costs 123 with 8% off = 113.16, rounded to 113
       expect(names(response.body)).toEqual([
         'Brand2 wood table',
         'Brand1 wood table',
         'Brand3 wood table',
         'Brand4 wood table',
       ]);
-      expect(response.body.data[0].salePrice).toEqual('113.16');
+      expect(response.body.data[0].salePrice).toEqual('113');
     });
 
     it('should filter by price range', async () => {
@@ -575,7 +575,7 @@ describe('UserController (e2e)', () => {
         .set({ Authorization: `Bearer ${adminToken}` })
         .send({
           name: 'Brand2 wood and glass table',
-          basePrice: 219.99,
+          basePrice: 219990,
           discountPercentage: 15,
           stock: 56,
           description: 'Brand2 wood and glass table for offices',
@@ -588,7 +588,7 @@ describe('UserController (e2e)', () => {
       expect(product.name).toEqual('Brand2 wood and glass table');
       expect(product.urlName).toEqual('brand2-wood-and-glass-table');
       expect(product.picture).toEqual(null);
-      expect(product.basePrice).toEqual('219.99');
+      expect(product.basePrice).toEqual('219990');
       expect(product.discountPercentage).toEqual(15);
       expect(product.stock).toEqual(56);
       expect(product.description).toEqual(
@@ -604,7 +604,7 @@ describe('UserController (e2e)', () => {
           .set({ Authorization: `Bearer ${adminToken}` })
           .send({
             name: 'Brand1 wood table',
-            basePrice: 91.34,
+            basePrice: 91340,
           } as UpdateProductDto)
           .expect(400),
       ).resolves.toMatchObject({
@@ -619,7 +619,7 @@ describe('UserController (e2e)', () => {
           .set({ Authorization: `Bearer ${adminToken}` })
           .send({
             name: 'Brand2 wood and glass table',
-            basePrice: 218.98,
+            basePrice: 218980,
           } as UpdateProductDto)
           .expect(404),
       ).resolves.toMatchObject({

@@ -4,7 +4,7 @@ import PageHeader from "@/components/PageHeader";
 import KpiCard from "@/components/dashboard/KpiCard";
 import TrendChart from "@/components/dashboard/TrendChart";
 import OrderStatusTag from "@/components/order/OrderStatusTag";
-import { formatMoney, ORDER_STATUS_META } from "@/constants/order";
+import { formatMoney, formatMoneyShort, ORDER_STATUS_META } from "@/constants/order";
 import { ThemeContext } from "@/hook/useContext";
 import { useAppSelector } from "@/hook/useHookRedux";
 import { apiErrorMessage } from "@/lib/apiError";
@@ -45,8 +45,6 @@ const presetRange = (preset: Preset): [Dayjs, Dayjs] => {
 };
 
 const count = (value: number) => value.toLocaleString("en-US");
-const compactMoney = (value: number) =>
-  value >= 1000 ? `$${(value / 1000).toFixed(value >= 10000 ? 0 : 1)}k` : `$${value}`;
 
 export default function Index() {
   const user = useAppSelector((state) => state.auth.login.currentUser);
@@ -170,14 +168,16 @@ export default function Index() {
               hint="Total of delivered orders"
               value={data.kpis.revenue}
               previous={data.previous.revenue}
-              format={formatMoney}
+              format={formatMoneyShort}
+              formatExact={formatMoney}
             />
             <KpiCard
               title="Sales"
               hint="Total of every order that was not cancelled"
               value={data.kpis.sales}
               previous={data.previous.sales}
-              format={formatMoney}
+              format={formatMoneyShort}
+              formatExact={formatMoney}
             />
             <KpiCard
               title="Orders"
@@ -191,7 +191,8 @@ export default function Index() {
               hint="Sales divided by orders"
               value={data.kpis.averageOrderValue}
               previous={data.previous.averageOrderValue}
-              format={formatMoney}
+              format={formatMoneyShort}
+              formatExact={formatMoney}
             />
             <KpiCard
               title="Items sold"
@@ -210,18 +211,20 @@ export default function Index() {
               hint="Orders placed in this period that are paid"
               value={data.kpis.collected}
               previous={data.previous.collected}
-              format={formatMoney}
+              format={formatMoneyShort}
+              formatExact={formatMoney}
             />
             <KpiCard
               title="Outstanding"
               hint="Open orders placed in this period that are not paid yet"
               value={data.kpis.outstanding}
               previous={data.previous.outstanding}
-              format={formatMoney}
+              format={formatMoneyShort}
+              formatExact={formatMoney}
             />
           </div>
 
-          <div className="grid gap-4 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
             <Card
               className="xl:col-span-2"
               title={metric === "revenue" ? "Revenue per day" : "Sales per day"}
@@ -240,7 +243,8 @@ export default function Index() {
               <TrendChart
                 label={metric === "revenue" ? "Revenue" : "Sales"}
                 data={data.sales.map((d) => ({ date: d.date, value: d[metric] }))}
-                format={(v) => (v >= 1000 ? compactMoney(v) : formatMoney(v))}
+                format={formatMoney}
+                formatAxis={formatMoneyShort}
               />
             </Card>
             <Card title="Orders per day">
@@ -252,7 +256,7 @@ export default function Index() {
             </Card>
           </div>
 
-          <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3">
             <Card title="Best sellers" className="xl:col-span-2">
               {data.topProducts.length === 0 ? (
                 <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No sales in this period" />
@@ -317,7 +321,7 @@ export default function Index() {
                         {ORDER_STATUS_META[s.status].description}
                       </Typography.Text>
                     </span>
-                    <Typography.Text strong>{s.count}</Typography.Text>
+                    <Typography.Text strong className="shrink-0">{s.count}</Typography.Text>
                   </Link>
                 ))}
                 <Typography.Text type="secondary" className="px-2 text-xs">

@@ -10,6 +10,7 @@ import {
   IsOptional,
   IsString,
   Matches,
+  Min,
   ValidateIf,
 } from 'class-validator';
 import { Product } from '../entities/product.entity';
@@ -30,12 +31,11 @@ export class CreateProductDto extends OmitType(Product, [
   name: string;
 
   /**
-   * Product price not considering discounts.
-   * Saved as decimal, calculations should be handled
-   * with currency.js
-   * @example 70.00
+   * Product price in whole VND, not considering discounts
+   * @example 350000
    */
-  @IsNumber()
+  @IsInt({ message: 'basePrice must be a whole number of VND' })
+  @Min(0)
   @IsNotEmpty()
   basePrice: string | number | Decimal;
 

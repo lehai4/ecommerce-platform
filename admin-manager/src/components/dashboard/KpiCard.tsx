@@ -7,12 +7,15 @@ const KpiCard = ({
   value,
   previous,
   format,
+  formatExact,
   hint,
 }: {
   title: string;
   value: number;
   previous: number;
   format: (value: number) => string;
+  /** When `format` shortens the number: shown in the tooltips */
+  formatExact?: (value: number) => string;
   hint?: string;
 }) => {
   const change =
@@ -27,13 +30,15 @@ const KpiCard = ({
           {title}
         </Typography.Text>
       </Tooltip>
-      <div className="mt-1 text-[26px] font-semibold leading-tight tracking-tight">
-        {format(value)}
-      </div>
-      <Tooltip title={`Previous period: ${format(previous)}`}>
+      <Tooltip title={formatExact?.(value)}>
+        <div className="mt-1 w-fit text-[26px] font-semibold leading-tight tracking-tight">
+          {format(value)}
+        </div>
+      </Tooltip>
+      <Tooltip title={`Previous period: ${(formatExact ?? format)(previous)}`}>
         <div className="mt-1 flex items-center gap-1 whitespace-nowrap text-xs">
           {change === null ? (
-            <Typography.Text type="secondary">None in previous period</Typography.Text>
+            <Typography.Text type="secondary">No earlier data</Typography.Text>
           ) : (
             <>
               <Typography.Text type={up ? "success" : down ? "danger" : "secondary"}>

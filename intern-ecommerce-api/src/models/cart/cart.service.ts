@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common';
 import { Prisma, ProductStatus } from '@prisma/client';
 import { randomBytes } from 'crypto';
-import currency from 'currency.js';
+import { vnd } from 'src/util/money';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { MAX_CART_QUANTITY } from './dto/cart-item.dto';
 
@@ -199,17 +199,17 @@ export class CartService {
           unitPrice,
           quantity: item.quantity,
           stock: p.stock,
-          lineTotal: currency(unitPrice).multiply(item.quantity).value,
+          lineTotal: vnd(unitPrice).multiply(item.quantity).value,
           warnings,
         };
       });
 
     const payable = items.filter((i) => !i.warnings.some((w) => BLOCKING.has(w.type)));
     const subtotal = payable.reduce(
-      (sum, i) => sum.add(currency(i.basePrice).multiply(i.quantity)),
-      currency(0),
+      (sum, i) => sum.add(vnd(i.basePrice).multiply(i.quantity)),
+      vnd(0),
     );
-    const total = payable.reduce((sum, i) => sum.add(i.lineTotal), currency(0));
+    const total = payable.reduce((sum, i) => sum.add(i.lineTotal), vnd(0));
 
     return {
       /** Guests must keep this token and send it back in X-Cart-Token */

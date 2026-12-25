@@ -220,7 +220,7 @@ const ProductList = () => {
       title: "Price",
       key: "price",
       align: "right",
-      width: 110,
+      width: 140,
       render: (_, product) => {
         const discount = Number(product.discountPercentage) || 0;
         if (!discount) return formatMoney(product.salePrice);

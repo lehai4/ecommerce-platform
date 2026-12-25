@@ -93,7 +93,7 @@ export class CustomerService {
       data: rows.map((r) => ({
         ...r,
         orders: Number(r.orders),
-        spent: Math.round(Number(r.spent ?? 0) * 100) / 100,
+        spent: Math.round(Number(r.spent ?? 0)),
       })),
       total: Number(count),
       page,
@@ -156,7 +156,7 @@ export class CustomerService {
         orders,
         cancelledOrders: cancelled,
         spent,
-        averageOrderValue: orders ? Math.round((spent / orders) * 100) / 100 : 0,
+        averageOrderValue: orders ? Math.round(spent / orders) : 0,
         firstOrderAt: stats._min.createdAt,
         lastOrderAt: stats._max.createdAt,
       },

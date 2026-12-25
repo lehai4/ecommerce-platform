@@ -132,7 +132,7 @@ const CustomerList = () => {
       title: "Total spent",
       dataIndex: "spent",
       align: "right",
-      width: 130,
+      width: 150,
       render: (spent: number) => (
         <Typography.Text strong={spent > 0} type={spent ? undefined : "secondary"}>
           {formatMoney(spent)}

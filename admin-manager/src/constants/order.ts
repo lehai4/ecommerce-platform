@@ -57,11 +57,19 @@ export const ORDER_ACTION_LABEL: Record<OrderStatus, string> = {
   CANCELLED: "Cancel order",
 };
 
+/** Amounts are whole VND, e.g. "1.250.000 ₫" */
 export const formatMoney = (value: string | number | null | undefined) =>
-  Number(value ?? 0).toLocaleString("en-US", {
+  Number(value ?? 0).toLocaleString("vi-VN", {
     style: "currency",
-    currency: "USD",
+    currency: "VND",
   });
+
+/** Short form for tight places, e.g. "1.3M ₫". Show the exact amount nearby */
+export const formatMoneyShort = (value: number) =>
+  `${value.toLocaleString("en-US", {
+    notation: "compact",
+    maximumFractionDigits: 1,
+  })} ₫`;
 
 export const formatDateTime = (value: string) =>
   new Date(value).toLocaleString("en-GB", {

@@ -1,3 +1,4 @@
+import { formatMoney } from "@/constants/order";
 import { pictureUrl } from "@/lib/image";
 import Helmet from "@/components/Helmet";
 import { getProductByName } from "@/redux/api";
@@ -145,8 +146,7 @@ const ProductDetailSlug = () => {
               )}
               <Statistic
                 value={product.salePrice ?? product.basePrice}
-                precision={2}
-                prefix="$"
+                formatter={formatMoney}
                 valueStyle={{ fontSize: 30, fontWeight: 700, color: "#4f46e5" }}
                 className="my-4"
               />

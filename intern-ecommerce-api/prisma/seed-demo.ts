@@ -36,7 +36,8 @@ const random = () => {
 const pick = <T>(list: T[]): T => list[Math.floor(random() * list.length)];
 const between = (min: number, max: number) =>
   Math.floor(random() * (max - min + 1)) + min;
-const money = (value: number) => Math.round(value * 100) / 100;
+/** Whole VND */
+const money = (value: number) => Math.round(value);
 
 const CATEGORIES: { slug: string; name: string; parent?: string; description: string }[] = [
   { slug: 'demo-dien-tu', name: 'Điện tử', description: 'Thiết bị và phụ kiện điện tử' },
@@ -48,22 +49,22 @@ const CATEGORIES: { slug: string; name: string; parent?: string; description: st
 ];
 
 const PRODUCTS: { name: string; category: string; price: number; discount: number; stock: number; popularity: number; status?: ProductStatus }[] = [
-  { name: 'Tai nghe Bluetooth Air S1', category: 'demo-tai-nghe', price: 39, discount: 10, stock: 42, popularity: 9 },
-  { name: 'Tai nghe chụp tai Studio P5', category: 'demo-tai-nghe', price: 89, discount: 0, stock: 12, popularity: 4 },
-  { name: 'Tai nghe có dây Basic E2', category: 'demo-tai-nghe', price: 9.5, discount: 0, stock: 3, popularity: 6 },
-  { name: 'Củ sạc nhanh 33W', category: 'demo-sac-cap', price: 15, discount: 5, stock: 60, popularity: 8 },
-  { name: 'Cáp USB-C bện dù 1m', category: 'demo-sac-cap', price: 6, discount: 0, stock: 120, popularity: 10 },
-  { name: 'Sạc dự phòng 10000mAh', category: 'demo-sac-cap', price: 24, discount: 15, stock: 0, popularity: 5 },
-  { name: 'Giày chạy bộ Runner X', category: 'demo-giay-dep', price: 65, discount: 20, stock: 25, popularity: 7 },
-  { name: 'Sandal quai ngang', category: 'demo-giay-dep', price: 18, discount: 0, stock: 4, popularity: 5 },
-  { name: 'Dép đi trong nhà', category: 'demo-giay-dep', price: 7, discount: 0, stock: 80, popularity: 3 },
-  { name: 'Balo laptop 15.6 inch', category: 'demo-tui-xach', price: 45, discount: 10, stock: 18, popularity: 6 },
-  { name: 'Túi đeo chéo mini', category: 'demo-tui-xach', price: 22, discount: 0, stock: 2, popularity: 4 },
-  { name: 'Ví da nam', category: 'demo-tui-xach', price: 19, discount: 25, stock: 35, popularity: 3 },
-  { name: 'Bình giữ nhiệt 500ml', category: 'demo-gia-dung', price: 14, discount: 0, stock: 55, popularity: 8 },
-  { name: 'Nồi chiên không dầu 4L', category: 'demo-gia-dung', price: 110, discount: 12, stock: 9, popularity: 3 },
-  { name: 'Bộ dao nhà bếp 5 món', category: 'demo-gia-dung', price: 32, discount: 0, stock: 20, popularity: 2 },
-  { name: 'Đèn ngủ cảm ứng', category: 'demo-gia-dung', price: 12, discount: 0, stock: 30, popularity: 1, status: ProductStatus.DRAFT },
+  { name: 'Tai nghe Bluetooth Air S1', category: 'demo-tai-nghe', price: 975000, discount: 10, stock: 42, popularity: 9 },
+  { name: 'Tai nghe chụp tai Studio P5', category: 'demo-tai-nghe', price: 2225000, discount: 0, stock: 12, popularity: 4 },
+  { name: 'Tai nghe có dây Basic E2', category: 'demo-tai-nghe', price: 237500, discount: 0, stock: 3, popularity: 6 },
+  { name: 'Củ sạc nhanh 33W', category: 'demo-sac-cap', price: 375000, discount: 5, stock: 60, popularity: 8 },
+  { name: 'Cáp USB-C bện dù 1m', category: 'demo-sac-cap', price: 150000, discount: 0, stock: 120, popularity: 10 },
+  { name: 'Sạc dự phòng 10000mAh', category: 'demo-sac-cap', price: 600000, discount: 15, stock: 0, popularity: 5 },
+  { name: 'Giày chạy bộ Runner X', category: 'demo-giay-dep', price: 1625000, discount: 20, stock: 25, popularity: 7 },
+  { name: 'Sandal quai ngang', category: 'demo-giay-dep', price: 450000, discount: 0, stock: 4, popularity: 5 },
+  { name: 'Dép đi trong nhà', category: 'demo-giay-dep', price: 175000, discount: 0, stock: 80, popularity: 3 },
+  { name: 'Balo laptop 15.6 inch', category: 'demo-tui-xach', price: 1125000, discount: 10, stock: 18, popularity: 6 },
+  { name: 'Túi đeo chéo mini', category: 'demo-tui-xach', price: 550000, discount: 0, stock: 2, popularity: 4 },
+  { name: 'Ví da nam', category: 'demo-tui-xach', price: 475000, discount: 25, stock: 35, popularity: 3 },
+  { name: 'Bình giữ nhiệt 500ml', category: 'demo-gia-dung', price: 350000, discount: 0, stock: 55, popularity: 8 },
+  { name: 'Nồi chiên không dầu 4L', category: 'demo-gia-dung', price: 2750000, discount: 12, stock: 9, popularity: 3 },
+  { name: 'Bộ dao nhà bếp 5 món', category: 'demo-gia-dung', price: 800000, discount: 0, stock: 20, popularity: 2 },
+  { name: 'Đèn ngủ cảm ứng', category: 'demo-gia-dung', price: 300000, discount: 0, stock: 30, popularity: 1, status: ProductStatus.DRAFT },
 ];
 
 const FIRST = ['An', 'Bình', 'Chi', 'Dũng', 'Giang', 'Hà', 'Hải', 'Hương', 'Khánh', 'Lan', 'Linh', 'Minh', 'Nam', 'Ngọc', 'Phúc', 'Quân', 'Thảo', 'Trang', 'Tuấn', 'Vy'];

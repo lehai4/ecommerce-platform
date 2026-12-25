@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma, ProductStatus, StockReason } from '@prisma/client';
-import currency from 'currency.js';
+import { discounted } from 'src/util/money';
 import { ProductNameInUseException } from 'src/common/exceptions/product/product-name-in-use.exception';
 import { ImageStorageService } from 'src/common/image-storage/image-storage.service';
 import { PrismaService } from 'src/prisma/prisma.service';
@@ -79,7 +79,7 @@ export class ProductService {
         ...data,
         sku: sku || null,
         urlName: await this.uniqueUrlName(data.name),
-        salePrice: this.salePrice(data.basePrice, data.discountPercentage),
+        salePrice: discounted(data.basePrice, data.discountPercentage),
         searchText: this.searchText(data.name, sku),
         categories: this.connectCategoriesById(categories),
       },
@@ -271,7 +271,7 @@ export class ProductService {
       fields.basePrice !== undefined ||
       fields.discountPercentage !== undefined
     ) {
-      data.salePrice = this.salePrice(
+      data.salePrice = discounted(
         fields.basePrice ?? current.basePrice,
         fields.discountPercentage ?? current.discountPercentage,
       );
@@ -490,15 +490,6 @@ export class ProductService {
 
   private searchText(name: string, sku?: string | null): string {
     return [slugify(name), sku ? slugify(sku) : ''].filter(Boolean).join(' ');
-  }
-
-  private salePrice(
-    basePrice: string | number | Prisma.Decimal,
-    discountPercentage = 0,
-  ): number {
-    return currency(Number(basePrice)).multiply(
-      (100 - (discountPercentage || 0)) / 100,
-    ).value;
   }
 
   /** Url name from the product name.

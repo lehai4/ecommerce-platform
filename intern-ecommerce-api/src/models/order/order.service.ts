@@ -14,9 +14,9 @@ import {
   StockReason,
 } from '@prisma/client';
 import { randomBytes } from 'crypto';
-import currency from 'currency.js';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { lockRows } from 'src/util/lock-rows';
+import { discounted, vnd } from 'src/util/money';
 import { CartService } from '../cart/cart.service';
 import { CheckoutDto, CreateOrderDto } from './dto/create-order.dto';
 import { UpdatePaymentDto } from './dto/update-payment.dto';
@@ -30,9 +30,7 @@ function bankTransferConfig() {
   const bankId = process.env.BANK_ID?.trim() ?? '';
   const accountNo = process.env.BANK_ACCOUNT_NO?.trim() ?? '';
   const accountName = process.env.BANK_ACCOUNT_NAME?.trim() ?? '';
-  /** Multiplier from order prices to the transfer currency (e.g. USD -> VND) */
-  const rate = Number(process.env.BANK_TRANSFER_RATE) || 1;
-  return { bankId, accountNo, accountName, rate, configured: !!(bankId && accountNo) };
+  return { bankId, accountNo, accountName, configured: !!(bankId && accountNo) };
 }
 
 /** What is returned for every order */
@@ -117,8 +115,8 @@ export class OrderService {
         );
       }
 
-      let subtotal = currency(0);
-      let total = currency(0);
+      let subtotal = vnd(0);
+      let total = vnd(0);
       const items: Prisma.OrderItemCreateWithoutOrderInput[] = [];
 
       for (const product of products) {
@@ -137,9 +135,9 @@ export class OrderService {
           },
         });
 
-        const basePrice = currency(product.basePrice.toNumber());
-        const unitPrice = basePrice.multiply(
-          (100 - product.discountPercentage) / 100,
+        const basePrice = vnd(product.basePrice);
+        const unitPrice = vnd(
+          discounted(product.basePrice, product.discountPercentage),
         );
         const lineTotal = unitPrice.multiply(quantity);
 
@@ -303,7 +301,7 @@ export class OrderService {
   async payment(id: string, userId: string, userRole: string) {
     const order = await this.findOne(id, userId, userRole);
     const bank = bankTransferConfig();
-    const amount = Math.round(Number(order.total) * bank.rate);
+    const amount = Number(order.total);
 
     return {
       orderId: order.id,

@@ -1,3 +1,4 @@
+import { formatMoney } from "@/constants/order";
 import { pictureUrl } from "@/lib/image";
 import AxiosJWTInstance from "@/InstanceAxios";
 import Helmet from "@/components/Helmet";
@@ -159,7 +160,7 @@ const ProductDetail = () => {
                       {item.name}
                     </Typography.Text>
                     <Typography.Text strong className="!text-indigo-600 text-[16px] shrink-0">
-                      ${Number(item.salePrice ?? item.basePrice).toFixed(2)}
+                      {formatMoney(item.salePrice ?? item.basePrice)}
                     </Typography.Text>
                   </div>
                   <Typography.Paragraph
