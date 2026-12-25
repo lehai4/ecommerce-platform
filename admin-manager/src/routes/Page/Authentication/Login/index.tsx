@@ -61,7 +61,7 @@ const Login = () => {
           rules={[
             { required: true, message: "Please input your email!" },
             {
-              pattern: /^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$/,
+              type: "email",
               message: "Email format is incorrect",
             },
           ]}

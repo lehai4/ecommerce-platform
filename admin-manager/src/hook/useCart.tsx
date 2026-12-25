@@ -19,7 +19,8 @@ interface CartContextValue {
   reload: () => Promise<void>;
   /** Resolves true when the item was added */
   add: (productId: string, quantity: number) => Promise<boolean>;
-  setQuantity: (productId: string, quantity: number) => Promise<void>;
+  /** Resolves false when the server refused, e.g. not enough stock */
+  setQuantity: (productId: string, quantity: number) => Promise<boolean>;
   remove: (productId: string) => Promise<void>;
   clear: () => Promise<void>;
   acceptPrices: () => Promise<void>;
@@ -66,11 +67,10 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       reload,
       add: (productId, quantity) =>
         run(() => axiosAuth.post<ServerCart>("/cart/items", { productId, quantity })),
-      setQuantity: async (productId, quantity) => {
-        await run(() =>
+      setQuantity: (productId, quantity) =>
+        run(() =>
           axiosAuth.patch<ServerCart>(`/cart/items/${productId}`, { quantity })
-        );
-      },
+        ),
       remove: async (productId) => {
         await run(() => axiosAuth.delete<ServerCart>(`/cart/items/${productId}`));
       },

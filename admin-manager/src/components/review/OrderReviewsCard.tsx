@@ -39,7 +39,8 @@ const OrderReviewsCard = ({ order }: { order: Order }) => {
     if (!target) return;
     setSaving(true);
     try {
-      const body = { rating, comment: comment.trim() || undefined };
+      // An empty comment is sent too, so editing can remove it
+      const body = { rating, comment: comment.trim() };
       if (target.review) {
         await axiosAuth.patch(`/review/${target.review.id}`, body);
       } else {
@@ -145,6 +146,7 @@ const OrderReviewsCard = ({ order }: { order: Order }) => {
           rows={4}
           maxLength={1000}
           showCount
+          className="!mb-6"
           placeholder="What did you like or dislike? (optional)"
           value={comment}
           onChange={(e) => setComment(e.target.value)}

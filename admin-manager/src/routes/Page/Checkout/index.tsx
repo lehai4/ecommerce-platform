@@ -1,6 +1,7 @@
 import AxiosJWTInstance from "@/InstanceAxios";
 import Helmet from "@/components/Helmet";
 import PageHeader from "@/components/PageHeader";
+import CartQuantityInput from "@/components/cart/CartQuantityInput";
 import CartWarnings from "@/components/cart/CartWarnings";
 import { formatMoney, PAYMENT_METHOD_META, pictureUrl } from "@/constants/order";
 import { useCart } from "@/hook/useCart";
@@ -16,7 +17,6 @@ import {
   Form,
   Image,
   Input,
-  InputNumber,
   Radio,
   Skeleton,
   Typography,
@@ -41,8 +41,10 @@ const Checkout = () => {
   const { cart, loading, setQuantity, remove, acceptPrices, reload } = useCart();
   const [submitting, setSubmitting] = useState(false);
 
-  // Pre-fill from the account profile
+  // Pre-fill from the account profile, once the form is on the page
+  const hasForm = !!cart?.items.length;
   useEffect(() => {
+    if (!hasForm) return;
     axiosAuth
       .get("/user")
       .then(({ data }) => {
@@ -52,7 +54,7 @@ const Checkout = () => {
         });
       })
       .catch(() => undefined);
-  }, []);
+  }, [hasForm]);
 
   const onFinish = async (values: FieldType) => {
     setSubmitting(true);
@@ -156,7 +158,11 @@ const Checkout = () => {
                 placeholder="e.g. Call before delivering"
               />
             </Form.Item>
-            <Form.Item<FieldType> name="paymentMethod" label="Payment">
+            <Form.Item<FieldType>
+              name="paymentMethod"
+              label="Payment"
+              rules={[{ required: true }]}
+            >
               <Radio.Group className="!grid w-full gap-2 sm:grid-cols-2">
                 {(Object.keys(PAYMENT_METHOD_META) as PaymentMethod[]).map((m) => (
                   <Radio
@@ -236,15 +242,9 @@ const Checkout = () => {
                   </div>
                   <CartWarnings warnings={item.warnings} />
                   <div className="mt-1 flex items-center justify-between gap-2">
-                    <InputNumber
-                      size="small"
-                      min={1}
-                      max={100}
+                    <CartQuantityInput
                       value={item.quantity}
-                      disabled={loading}
-                      onChange={(value) =>
-                        value && value !== item.quantity && setQuantity(item.productId, value)
-                      }
+                      onSave={(quantity) => setQuantity(item.productId, quantity)}
                     />
                     <Typography.Text>{formatMoney(item.lineTotal)}</Typography.Text>
                   </div>

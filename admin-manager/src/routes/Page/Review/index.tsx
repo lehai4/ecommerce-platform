@@ -325,6 +325,7 @@ const ReviewList = () => {
           rows={4}
           maxLength={1000}
           showCount
+          className="!mb-6"
           autoFocus
           placeholder="Your answer, shown under the review. Leave empty to remove it."
           value={replyText}

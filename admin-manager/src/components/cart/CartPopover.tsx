@@ -16,7 +16,7 @@ const CartPopover = () => {
 
   const content =
     items.length > 0 ? (
-      <div className="w-[340px] max-w-[85vw]">
+      <div className="w-[340px] max-w-[calc(100vw-96px)]">
         <List
           itemLayout="horizontal"
           dataSource={items}

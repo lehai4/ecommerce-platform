@@ -109,7 +109,7 @@ const PaymentCard = ({
               className="!mb-3"
               type="info"
               showIcon
-              message="Bank account not configured"
+              message={admin ? "Bank account not configured" : "Transfer details coming soon"}
               description={admin ? "Set BANK_ID and BANK_ACCOUNT_NO in the API .env to show a QR code." : "The shop will send you the transfer details."}
             />
           )}
@@ -138,7 +138,7 @@ const PaymentCard = ({
               </span>
             </div>
           )}
-          {!admin && (
+          {!admin && bank.configured && (
             <Typography.Text type="secondary" className="mt-2 block text-xs">
               Write the message exactly so the shop can find your order. Your
               order is confirmed once the money is received.
