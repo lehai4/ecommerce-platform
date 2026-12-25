@@ -47,3 +47,86 @@ export type ReviewPage = Page<Review> & {
     distribution: { rating: number; count: number }[];
   };
 };
+
+export type CartWarning =
+  | { type: "UNAVAILABLE" }
+  | { type: "OUT_OF_STOCK" }
+  | { type: "NOT_ENOUGH_STOCK"; available: number }
+  | { type: "PRICE_CHANGED"; previousPrice: number; currentPrice: number };
+
+export type CartItem = {
+  productId: string;
+  name: string;
+  urlName: string;
+  picture: string | null;
+  basePrice: number;
+  unitPrice: number;
+  quantity: number;
+  stock: number;
+  lineTotal: number;
+  warnings: CartWarning[];
+};
+
+export type Cart = {
+  /** Only for guests */
+  token: string | null;
+  items: CartItem[];
+  itemCount: number;
+  subtotal: number;
+  discountTotal: number;
+  total: number;
+  canCheckout: boolean;
+};
+
+export type OrderStatus = "PENDING" | "CONFIRMED" | "SHIPPING" | "DELIVERED" | "CANCELLED";
+export type PaymentMethod = "COD" | "BANK_TRANSFER";
+
+export type OrderSummary = {
+  id: string;
+  code: string;
+  status: OrderStatus;
+  total: string;
+  createdAt: string;
+  _count: { items: number };
+};
+
+export type Order = Omit<OrderSummary, "_count"> & {
+  customerName: string;
+  phone: string;
+  shippingAddress: string;
+  note: string | null;
+  paymentMethod: PaymentMethod;
+  subtotal: string;
+  discountTotal: string;
+  items: {
+    id: string;
+    productName: string;
+    productPicture: string | null;
+    unitPrice: string;
+    quantity: number;
+    lineTotal: string;
+  }[];
+};
+
+export type Payment = {
+  status: "UNPAID" | "PAID" | "REFUNDED";
+  bankTransfer: {
+    bankId: string;
+    accountNo: string;
+    accountName: string;
+    amount: number;
+    content: string;
+    qrUrl: string | null;
+  } | null;
+};
+
+export type Address = {
+  id: string;
+  label: string | null;
+  customerName: string;
+  phone: string;
+  shippingAddress: string;
+  isDefault: boolean;
+};
+
+export type User = { id: string; email: string; name: string | null };

@@ -15,10 +15,10 @@ export default function SearchForm() {
         name="q"
         defaultValue={q}
         maxLength={100}
-        placeholder="Bạn tìm gì?"
+        placeholder="Tìm kiếm"
         aria-label="Tìm sản phẩm"
         enterKeyHint="search"
-        className="h-12 w-full rounded-full bg-soft pr-12 pl-5 text-base placeholder:text-muted"
+        className="h-12 w-full rounded-full bg-soft [&::-webkit-search-cancel-button]:hidden pr-11 pl-4 sm:pr-12 sm:pl-5 text-base placeholder:text-muted"
       />
       <button aria-label="Tìm" className="absolute top-1 right-1 grid size-10 place-items-center rounded-full hover:bg-white">
         <SearchIcon strokeWidth={2.2} />

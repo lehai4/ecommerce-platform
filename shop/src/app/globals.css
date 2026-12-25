@@ -56,7 +56,7 @@
 
 /* Black pill button */
 @utility pill {
-  @apply inline-flex h-12 items-center rounded-full bg-ink px-6 font-medium text-white hover:bg-[#3b342d];
+  @apply inline-flex h-12 items-center rounded-full bg-ink px-6 font-medium text-white hover:bg-[#3b342d] disabled:opacity-50;
 }
 
 @media (prefers-reduced-motion: no-preference) {

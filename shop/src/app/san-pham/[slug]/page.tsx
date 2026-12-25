@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import AddToCart from "@/components/AddToCart";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import Gallery from "@/components/Gallery";
 import JsonLd from "@/components/JsonLd";
@@ -114,7 +115,8 @@ export default async function ProductPage({ params, searchParams }: Props) {
               </p>
             )}
           </div>
-          <dl className="mt-7 grid grid-cols-[auto_1fr] gap-x-8 gap-y-3 border-t border-line pt-6">
+          {product.stock > 0 && <AddToCart key={product.id} productId={product.id} max={Math.min(product.stock, 100)} />}
+          <dl className="mt-5 grid grid-cols-[auto_1fr] gap-x-8 gap-y-3 border-t border-line pt-6">
             <dt className="text-muted">Tình trạng</dt>
             <dd>
               <Stock stock={product.stock} />
