@@ -51,6 +51,20 @@ export type OrderWithDetails = Prisma.OrderGetPayload<{
   include: typeof orderInclude;
 }>;
 
+/** Order as customers see it: notes and names in the history are internal */
+export type CustomerOrder = Omit<OrderWithDetails, 'history'> & {
+  history: { id: string; status: OrderStatus; createdAt: Date }[];
+};
+
+const forCustomer = (order: OrderWithDetails): CustomerOrder => ({
+  ...order,
+  history: order.history.map(({ id, status, createdAt }) => ({
+    id,
+    status,
+    createdAt,
+  })),
+});
+
 /** Paginated result */
 export interface Paginated<T> {
   data: T[];
@@ -260,7 +274,7 @@ export class OrderService {
     id: string,
     userId: string,
     userRole: string,
-  ): Promise<OrderWithDetails> {
+  ): Promise<OrderWithDetails | CustomerOrder> {
     const order = await this.prisma.order.findUnique({
       where: { id },
       include: orderInclude,
@@ -270,7 +284,7 @@ export class OrderService {
       throw new NotFoundException('Order not found');
     }
 
-    return order;
+    return userRole === Role.ADMIN ? order : forCustomer(order);
   }
 
   /** Admin moves an order to its next status */
@@ -287,13 +301,29 @@ export class OrderService {
     id: string,
     userId: string,
     note?: string,
-  ): Promise<OrderWithDetails> {
+  ): Promise<CustomerOrder> {
     const order = await this.prisma.order.findUnique({ where: { id } });
     if (!order || order.userId !== userId) {
       throw new NotFoundException('Order not found');
     }
 
-    return this.changeStatus(id, OrderStatus.CANCELLED, userId, note, true);
+    return forCustomer(
+      await this.changeStatus(id, OrderStatus.CANCELLED, userId, note, true),
+    );
+  }
+
+  /** Guest cancels their order while it is still pending */
+  async cancelForGuest(
+    id: string,
+    token?: string,
+    note?: string,
+  ): Promise<CustomerOrder> {
+    if (!isGuestOrderToken(id, token)) {
+      throw new NotFoundException('Order not found');
+    }
+    return forCustomer(
+      await this.changeStatus(id, OrderStatus.CANCELLED, null, note, true),
+    );
   }
 
   /** Places an order with the items of the cart and empties the cart.
@@ -321,7 +351,7 @@ export class OrderService {
         include: orderInclude,
       }));
     if (!order) throw new NotFoundException('Order not found');
-    return { order, payment: this.paymentOf(order) };
+    return { order: forCustomer(order), payment: this.paymentOf(order) };
   }
 
   /** What customers can choose at checkout */
@@ -340,7 +370,7 @@ export class OrderService {
     return this.paymentOf(await this.findOne(id, userId, userRole));
   }
 
-  private paymentOf(order: OrderWithDetails) {
+  private paymentOf(order: OrderWithDetails | CustomerOrder) {
     const bank = bankTransferConfig();
     const amount = Number(order.total);
 
@@ -421,7 +451,7 @@ export class OrderService {
   private async changeStatus(
     id: string,
     status: OrderStatus,
-    changedById: string,
+    changedById: string | null,
     note?: string,
     onlyPending = false,
   ): Promise<OrderWithDetails> {

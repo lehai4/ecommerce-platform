@@ -239,6 +239,50 @@ describe('Storefront (e2e)', () => {
       await deliver(placed.id);
     });
 
+    it('should let the guest cancel while pending, without seeing internal notes', async () => {
+      const chair = await createProduct({ name: 'Chair', stock: 5 });
+      const place = async () =>
+        (
+          await asGuest(server().post('/order/checkout'), await guestCart(chair.id, 2))
+            .send(delivery)
+            .expect(201)
+        ).body;
+      const cancel = (id: string, t: string) =>
+        server().patch(`/order/guest/${id}/cancel`).set({ 'X-Order-Token': t });
+
+      const first = await place();
+      const second = await place();
+      await cancel(first.id, second.guestToken).send({}).expect(404);
+      const res = await cancel(first.id, first.guestToken).send({ note: 'Mistake' }).expect(200);
+      expect(res.body.status).toEqual('CANCELLED');
+      expect((await prisma.product.findUnique({ where: { id: chair.id } })).stock).toEqual(3);
+      await cancel(first.id, first.guestToken).send({}).expect(400);
+
+      await asAdmin(server().patch(`/order/${second.id}/status`))
+        .send({ status: 'CONFIRMED', note: 'Difficult customer' })
+        .expect(200);
+      await cancel(second.id, second.guestToken).send({}).expect(400);
+      const seen = await server()
+        .get(`/order/guest/${second.id}`)
+        .set({ 'X-Order-Token': second.guestToken })
+        .expect(200);
+      expect(seen.body.order.history.map((h) => h.status)).toEqual(['PENDING', 'CONFIRMED']);
+      expect(seen.text).not.toContain('Difficult');
+      const admin = await asAdmin(server().get(`/order/${second.id}`)).expect(200);
+      expect(admin.body.history[1].note).toEqual('Difficult customer');
+    });
+
+    it('should not show internal notes to signed-in customers', async () => {
+      const chair = await createProduct({ name: 'Chair' });
+      const placed = await order([{ productId: chair.id, quantity: 1 }]);
+      await asAdmin(server().patch(`/order/${placed.id}/payment`))
+        .send({ status: 'PAID', note: 'Secret ref' })
+        .expect(200);
+      const mine = await asCustomer(server().get(`/order/${placed.id}`)).expect(200);
+      expect(mine.body.history).toHaveLength(2);
+      expect(mine.text).not.toContain('Secret');
+    });
+
     it('should not order an empty cart, the same cart twice, or with a broken session', async () => {
       const chair = await createProduct({ name: 'Chair', stock: 5 });
       await guestCart(chair.id);

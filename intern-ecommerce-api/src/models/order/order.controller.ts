@@ -68,6 +68,18 @@ export class OrderController {
     return this.orderService.findForGuest(id, token);
   }
 
+  @ApiOperation({ summary: 'Guest cancels their pending order' })
+  @ApiHeader({ name: 'X-Order-Token', description: 'guestToken returned by the checkout' })
+  @Public()
+  @Patch('guest/:id/cancel')
+  cancelForGuest(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: CancelOrderDto,
+    @Headers('x-order-token') token?: string,
+  ) {
+    return this.orderService.cancelForGuest(id, token, dto.note);
+  }
+
   @ApiOperation({ summary: 'Admin lists all orders (filter by status, search)' })
   @IsAdmin()
   @Get('admin')
