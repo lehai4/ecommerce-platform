@@ -12,6 +12,7 @@ import { StatsModule } from './models/stats/stats.module';
 import { CustomerModule } from './models/customer/customer.module';
 import { ReviewModule } from './models/review/review.module';
 import { CartModule } from './models/cart/cart.module';
+import { AddressModule } from './models/address/address.module';
 import { ServeStaticModule } from '@nestjs/serve-static';
 import { join } from 'path';
 
@@ -28,6 +29,7 @@ import { join } from 'path';
     CustomerModule,
     ReviewModule,
     CartModule,
+    AddressModule,
     ServeStaticModule.forRoot({
       // Same folder ImageStorageService writes to
       rootPath: join(process.cwd(), 'storage'),

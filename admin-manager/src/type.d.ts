@@ -357,6 +357,26 @@ export interface ReviewToWrite {
   productPicture: string | null;
 }
 
+// ---------- Address book ----------
+export interface AddressInput {
+  label?: string;
+  customerName: string;
+  phone: string;
+  shippingAddress: string;
+  isDefault?: boolean;
+}
+
+export interface SavedAddress {
+  id: string;
+  label: string | null;
+  customerName: string;
+  phone: string;
+  shippingAddress: string;
+  isDefault: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
 // ---------- Cart ----------
 export type CartWarning =
   | { type: "UNAVAILABLE" }

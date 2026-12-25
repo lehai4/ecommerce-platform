@@ -1,9 +1,12 @@
 import AxiosJWTInstance from "@/InstanceAxios";
 import Helmet from "@/components/Helmet";
 import PageHeader from "@/components/PageHeader";
+import AddressFields from "@/components/address/AddressFields";
+import AddressSummary from "@/components/address/AddressSummary";
 import CartQuantityInput from "@/components/cart/CartQuantityInput";
 import CartWarnings from "@/components/cart/CartWarnings";
 import { formatMoney, PAYMENT_METHOD_META, pictureUrl } from "@/constants/order";
+import { useAddresses } from "@/hook/useAddresses";
 import { useCart } from "@/hook/useCart";
 import { useAppSelector } from "@/hook/useHookRedux";
 import { apiErrorMessage } from "@/lib/apiError";
@@ -13,6 +16,7 @@ import {
   Alert,
   Button,
   Card,
+  Checkbox,
   Empty,
   Form,
   Image,
@@ -25,12 +29,18 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 
+/** Value of the address choice for typing a new one */
+const NEW_ADDRESS = "new";
+
 type FieldType = {
   customerName: string;
   phone: string;
   shippingAddress: string;
   note?: string;
   paymentMethod: PaymentMethod;
+  /** Id of a saved address, or NEW_ADDRESS */
+  addressId?: string;
+  saveAddress?: boolean;
 };
 
 const Checkout = () => {
@@ -40,9 +50,12 @@ const Checkout = () => {
   const axiosAuth = AxiosJWTInstance({ user });
   const { cart, loading, setQuantity, remove, acceptPrices, reload } = useCart();
   const [submitting, setSubmitting] = useState(false);
+  const { addresses, create: saveToBook } = useAddresses();
+  const addressId = Form.useWatch("addressId", form);
+  const newAddress = !addresses?.length || addressId === NEW_ADDRESS;
 
   // Pre-fill from the account profile, once the form is on the page
-  const hasForm = !!cart?.items.length;
+  const hasForm = !!cart?.items.length && !!addresses;
   useEffect(() => {
     if (!hasForm) return;
     axiosAuth
@@ -50,16 +63,31 @@ const Checkout = () => {
       .then(({ data }) => {
         form.setFieldsValue({
           customerName: form.getFieldValue("customerName") || data.name,
-          shippingAddress: form.getFieldValue("shippingAddress") || data.address,
+          // With saved addresses, the form is only for typing a different one
+          shippingAddress:
+            form.getFieldValue("shippingAddress") ||
+            (addresses?.length ? undefined : data.address),
         });
       })
       .catch(() => undefined);
   }, [hasForm]);
 
-  const onFinish = async (values: FieldType) => {
+  const onFinish = async ({ addressId, saveAddress, ...values }: FieldType) => {
+    const saved = addresses?.find((a) => a.id === addressId);
+    const delivery = saved ?? values;
+    const address = {
+      customerName: delivery.customerName,
+      phone: delivery.phone,
+      shippingAddress: delivery.shippingAddress,
+    };
     setSubmitting(true);
     try {
-      const { data } = await axiosAuth.post<Order>("/order/checkout", values);
+      const { data } = await axiosAuth.post<Order>("/order/checkout", {
+        ...address,
+        note: values.note,
+        paymentMethod: values.paymentMethod,
+      });
+      if (!saved && saveAddress) await saveToBook(address);
       await reload();
       toast.success(`Order ${data.code} placed!`);
       navigate(`/orders/${data.id}`, { replace: true });
@@ -72,7 +100,7 @@ const Checkout = () => {
     }
   };
 
-  if (!cart) {
+  if (!cart || !addresses) {
     return (
       <Card>
         <Skeleton active paragraph={{ rows: 6 }} />
@@ -119,37 +147,45 @@ const Checkout = () => {
             requiredMark="optional"
             onFinish={onFinish}
             disabled={submitting}
-            initialValues={{ paymentMethod: "COD" }}
+            initialValues={{
+              paymentMethod: "COD",
+              addressId: addresses[0]?.id ?? NEW_ADDRESS,
+              saveAddress: true,
+            }}
           >
-            <div className="grid gap-x-4 sm:grid-cols-2">
+            {addresses.length > 0 && (
               <Form.Item<FieldType>
-                name="customerName"
-                label="Full name"
-                rules={[{ required: true, message: "Please enter your name" }]}
+                name="addressId"
+                label="Deliver to"
+                rules={[{ required: true }]}
               >
-                <Input size="large" placeholder="Nguyen Van A" />
+                <Radio.Group className="!flex flex-col gap-2">
+                  {addresses.map((address) => (
+                    <Radio
+                      key={address.id}
+                      value={address.id}
+                      className="!mr-0 rounded-lg border border-black/10 p-3"
+                    >
+                      <AddressSummary address={address} />
+                    </Radio>
+                  ))}
+                  <Radio
+                    value={NEW_ADDRESS}
+                    className="!mr-0 rounded-lg border border-black/10 p-3"
+                  >
+                    Use another address
+                  </Radio>
+                </Radio.Group>
               </Form.Item>
-              <Form.Item<FieldType>
-                name="phone"
-                label="Phone number"
-                rules={[
-                  { required: true, message: "Please enter your phone number" },
-                  {
-                    pattern: /^[0-9+()\-\s]{8,20}$/,
-                    message: "Phone number is not valid",
-                  },
-                ]}
-              >
-                <Input size="large" placeholder="0901 234 567" />
-              </Form.Item>
-            </div>
-            <Form.Item<FieldType>
-              name="shippingAddress"
-              label="Shipping address"
-              rules={[{ required: true, message: "Please enter an address" }]}
-            >
-              <Input.TextArea rows={2} placeholder="Street, ward, district, city" />
-            </Form.Item>
+            )}
+            {newAddress && (
+              <>
+                <AddressFields />
+                <Form.Item<FieldType> name="saveAddress" valuePropName="checked">
+                  <Checkbox>Save to my address book</Checkbox>
+                </Form.Item>
+              </>
+            )}
             <Form.Item<FieldType> name="note" label="Note for the shop">
               <Input.TextArea
                 rows={2}

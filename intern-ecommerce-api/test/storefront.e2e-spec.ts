@@ -320,4 +320,68 @@ describe('Storefront (e2e)', () => {
       await asCustomer(server().get('/review/admin')).expect(403);
     });
   });
+
+  describe('address book', () => {
+    const home = { label: ' Home ', ...delivery };
+    const names = (list: { shippingAddress: string }[]) => list.map((a) => a.shippingAddress);
+    const add = async (body: Record<string, unknown>) =>
+      (await asCustomer(server().post('/address')).send(body).expect(201)).body;
+
+    it('should keep exactly one default address', async () => {
+      const first = await add(home);
+      expect(first).toMatchObject([{ ...delivery, label: 'Home', isDefault: true }]);
+      expect(first[0].userId).toBeUndefined();
+
+      await add({ ...delivery, shippingAddress: '2 Office' });
+      let list = await add({ ...delivery, shippingAddress: '3 Parents' });
+      expect(names(list)).toEqual(['1 Test street', '3 Parents', '2 Office']);
+      expect(list.map((a) => a.isDefault)).toEqual([true, false, false]);
+
+      const office = list[2].id;
+      list = (
+        await asCustomer(server().patch(`/address/${office}`))
+          .send({ isDefault: true, label: '' })
+          .expect(200)
+      ).body;
+      expect(list[0]).toMatchObject({ id: office, isDefault: true, label: null });
+      expect(list.filter((a) => a.isDefault)).toHaveLength(1);
+
+      // Deleting the default falls back to the previous one
+      list = (await asCustomer(server().delete(`/address/${office}`)).expect(200)).body;
+      expect(names(list)).toEqual(['1 Test street', '3 Parents']);
+      expect(list[0].isDefault).toBe(true);
+    });
+
+    it('should reject bad input and other people', async () => {
+      await server().get('/address').expect(401);
+      await asCustomer(server().post('/address')).send({ ...delivery, phone: 'abc' }).expect(400);
+      await asCustomer(server().post('/address'))
+        .send({ ...delivery, customerName: '   ' })
+        .expect(400);
+
+      const [{ id }] = await add(home);
+      expect((await asAdmin(server().get('/address')).expect(200)).body).toEqual([]);
+      await asAdmin(server().patch(`/address/${id}`)).send({ label: 'x' }).expect(404);
+      await asAdmin(server().delete(`/address/${id}`)).expect(404);
+    });
+
+    it('should limit the number of addresses', async () => {
+      const user = await prisma.user.findUnique({ where: { email: 'tester@example.com' } });
+      await prisma.address.createMany({
+        data: Array.from({ length: 20 }, () => ({ ...delivery, userId: user.id })),
+      });
+      await asCustomer(server().post('/address')).send(home).expect(400);
+    });
+
+    it('should not change past orders', async () => {
+      const [{ id }] = await add(home);
+      const product = await createProduct({ name: 'Address product', status: 'ACTIVE' });
+      const placed = await order([{ productId: product.id, quantity: 1 }]);
+      await asCustomer(server().patch(`/address/${id}`))
+        .send({ shippingAddress: 'Moved' })
+        .expect(200);
+      const after = await asCustomer(server().get(`/order/${placed.id}`)).expect(200);
+      expect(after.body.shippingAddress).toBe('1 Test street');
+    });
+  });
 });
