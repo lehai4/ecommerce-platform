@@ -15,13 +15,18 @@ import { LoginCredentialsDto } from './dto/login-credentials.dto';
 import { LoginResponse } from './dto/login.response';
 import { LogoutDto } from './dto/logout.dto';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
+import { ForgotPasswordDto, ResetPasswordDto } from './dto/password-reset.dto';
+import { PasswordResetService } from './password-reset.service';
 import { Public } from './public.decorator';
 
 /** User authentication endpoints */
 @ApiTags('authentication')
 @Controller()
 export class AuthController {
-  constructor(private readonly authService: AuthService) {}
+  constructor(
+    private readonly authService: AuthService,
+    private readonly passwordResetService: PasswordResetService,
+  ) {}
 
   /** Authenticates the User */
   @ApiOperation({ summary: 'Logs in user' })
@@ -57,6 +62,24 @@ export class AuthController {
       );
 
     return this.authService.refreshToken(refreshToken, browserInfo);
+  }
+
+  /** Always answers the same, so it cannot be used to find out who has an account */
+  @ApiOperation({ summary: 'Emails a link to choose a new password' })
+  @Public()
+  @Post('password/forgot')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  forgotPassword(@Body() { email }: ForgotPasswordDto): void {
+    this.passwordResetService.request(email);
+  }
+
+  /** Sets a new password with the token from the email */
+  @ApiOperation({ summary: 'Sets a new password and signs out all sessions' })
+  @Public()
+  @Post('password/reset')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  resetPassword(@Body() { token, password }: ResetPasswordDto): Promise<void> {
+    return this.passwordResetService.reset(token, password);
   }
 
   /** Logs out the User from the current session */

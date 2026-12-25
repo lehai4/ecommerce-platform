@@ -5,11 +5,19 @@ import { UserModule } from 'src/models/user/user.module';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { AccessJwtStrategy } from './access-jwt.strategy';
+import { PasswordResetService } from './password-reset.service';
+import { MailModule } from 'src/common/mail/mail.module';
 import { PrismaModule } from 'src/prisma/prisma.module';
 
 @Module({
-  imports: [UserModule, PrismaModule, PassportModule, JwtModule.register({})],
-  providers: [AuthService, AccessJwtStrategy],
+  imports: [
+    UserModule,
+    PrismaModule,
+    PassportModule,
+    MailModule,
+    JwtModule.register({}),
+  ],
+  providers: [AuthService, PasswordResetService, AccessJwtStrategy],
   controllers: [AuthController],
 })
 export class AuthModule {}

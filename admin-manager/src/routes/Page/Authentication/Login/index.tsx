@@ -84,6 +84,10 @@ const Login = () => {
           <Input.Password prefix={<LockOutlined />} placeholder="Password" />
         </Form.Item>
 
+        <div className="-mt-2 mb-4 text-right">
+          <Link to="/auth/forgot-password">Forgot password?</Link>
+        </div>
+
         <Form.Item style={{ marginTop: 8 }}>
           <Button type="primary" htmlType="submit" block>
             Sign in

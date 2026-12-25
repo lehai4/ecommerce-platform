@@ -24,6 +24,7 @@ model User {
   reviews    Review[]
   cart       Cart?
   addresses  Address[]
+  passwordResets PasswordReset[]
   stockMovements StockMovement[]
   UserTokens UserTokens[]
 }
@@ -133,6 +134,20 @@ enum OrderStatus {
 }
 
 /// A customer order. Holds a snapshot of the shipping details and totals at checkout time.
+/// Open "forgot password" link. Deleted once used.
+model PasswordReset {
+  id     String @id @default(uuid())
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String
+
+  /// SHA-256 of the token in the link
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
 /// Delivery address saved by a customer. Orders keep their own copy.
 model Address {
   id     String @id @default(uuid())

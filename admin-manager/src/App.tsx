@@ -132,6 +132,16 @@ function App() {
       element: <Authentication />,
       errorElement: <ErrorPage />,
     },
+    {
+      path: "/auth/forgot-password",
+      element: <Authentication />,
+      errorElement: <ErrorPage />,
+    },
+    {
+      path: "/auth/reset-password",
+      element: <Authentication />,
+      errorElement: <ErrorPage />,
+    },
   ]);
   const routerUser = createBrowserRouter([
     {
@@ -179,6 +189,16 @@ function App() {
     },
     {
       path: "/auth/login",
+      element: <Authentication />,
+      errorElement: <ErrorPage />,
+    },
+    {
+      path: "/auth/forgot-password",
+      element: <Authentication />,
+      errorElement: <ErrorPage />,
+    },
+    {
+      path: "/auth/reset-password",
       element: <Authentication />,
       errorElement: <ErrorPage />,
     },
