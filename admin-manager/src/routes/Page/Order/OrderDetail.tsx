@@ -105,7 +105,7 @@ const OrderDetail = () => {
       {order ? (
         <OrderDetailView
           order={order}
-          aside={<PaymentCard order={order} admin onOrderChange={setOrder} />}
+          aside={<PaymentCard order={order} onOrderChange={setOrder} />}
         />
       ) : (
         <Card>

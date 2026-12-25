@@ -21,14 +21,12 @@ const ACTIONS: Record<PaymentStatus, { to: PaymentStatus; label: string; danger?
   REFUNDED: [{ to: "PAID", label: "Mark as paid" }],
 };
 
-/** Payment of an order. Admins record payments; customers see how to pay. */
+/** Payment of an order: how to pay it, and buttons to record payments */
 const PaymentCard = ({
   order,
-  admin,
   onOrderChange,
 }: {
   order: Order;
-  admin?: boolean;
   onOrderChange?: (order: Order) => void;
 }) => {
   const user = useAppSelector((state) => state.auth.login.currentUser);
@@ -87,7 +85,7 @@ const PaymentCard = ({
         </Typography.Text>
       </div>
 
-      {admin && order.status === "CANCELLED" && order.paymentStatus === "PAID" && (
+      {order.status === "CANCELLED" && order.paymentStatus === "PAID" && (
         <Alert
           className="!mt-3"
           type="warning"
@@ -109,8 +107,8 @@ const PaymentCard = ({
               className="!mb-3"
               type="info"
               showIcon
-              message={admin ? "Bank account not configured" : "Transfer details coming soon"}
-              description={admin ? "Set BANK_ID and BANK_ACCOUNT_NO in the API .env to show a QR code." : "The shop will send you the transfer details."}
+              message={"Bank account not configured"}
+              description="Set BANK_ID and BANK_ACCOUNT_NO in the API .env to show a QR code."
             />
           )}
           {bank.configured && (
@@ -138,32 +136,24 @@ const PaymentCard = ({
               </span>
             </div>
           )}
-          {!admin && bank.configured && (
-            <Typography.Text type="secondary" className="mt-2 block text-xs">
-              Write the message exactly so the shop can find your order. Your
-              order is confirmed once the money is received.
-            </Typography.Text>
-          )}
         </div>
       )}
 
-      {admin && (
-        <Space wrap className="mt-4">
-          {ACTIONS[order.paymentStatus].map((action) => (
-            <Button
-              key={action.to}
-              danger={action.danger}
-              type={action.to === "PAID" ? "primary" : "default"}
-              onClick={() => {
-                setNote("");
-                setTarget(action.to);
-              }}
-            >
-              {action.label}
-            </Button>
-          ))}
-        </Space>
-      )}
+      <Space wrap className="mt-4">
+        {ACTIONS[order.paymentStatus].map((action) => (
+          <Button
+            key={action.to}
+            danger={action.danger}
+            type={action.to === "PAID" ? "primary" : "default"}
+            onClick={() => {
+              setNote("");
+              setTarget(action.to);
+            }}
+          >
+            {action.label}
+          </Button>
+        ))}
+      </Space>
 
       <Modal
         title={target ? `${ACTIONS[order.paymentStatus].find((a) => a.to === target)?.label}?` : ""}

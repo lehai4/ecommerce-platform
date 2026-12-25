@@ -13,23 +13,19 @@ import { useAppSelector } from "./hook/useHookRedux";
 import Index from "./routes";
 import ErrorPage from "./routes/ErrorPage";
 import {
+  AdminOnly,
   Authentication,
   CategoryList,
   CustomerDetail,
   CustomerList,
   Inventory,
   ReviewList,
-  Checkout,
-  MyOrderDetail,
-  MyOrders,
   OrderDetail,
   OrderList,
   CreateCategory,
   CreateProduct,
   EditCategory,
   EditProduct,
-  ProductDetail,
-  ProductDetailSlug,
   ProductList,
   Profile,
   RootDefault,
@@ -147,45 +143,8 @@ function App() {
     {
       path: "/",
       element:
-        user === undefined ? <Navigate to="/auth/login" /> : <RootDefault />,
+        user === undefined ? <Navigate to="/auth/login" /> : <AdminOnly />,
       errorElement: <ErrorPage />,
-      children: [
-        {
-          index: true,
-          element: <ProductDetail />,
-          errorElement: <ErrorPage />,
-        },
-        {
-          path: "/product-detail/:name",
-          element: <ProductDetailSlug />,
-          errorElement: <ErrorPage />,
-        },
-        {
-          path: "/profile",
-          element: <Profile />,
-          errorElement: <ErrorPage />,
-        },
-        {
-          path: "/profile/update",
-          element: <UpdateProfile />,
-          errorElement: <ErrorPage />,
-        },
-        {
-          path: "/checkout",
-          element: <Checkout />,
-          errorElement: <ErrorPage />,
-        },
-        {
-          path: "/orders",
-          element: <MyOrders />,
-          errorElement: <ErrorPage />,
-        },
-        {
-          path: "/orders/:id",
-          element: <MyOrderDetail />,
-          errorElement: <ErrorPage />,
-        },
-      ],
     },
     {
       path: "/auth/login",

@@ -1,4 +1,4 @@
-import { ProductReviews, Token } from "@/type";
+import { Token } from "@/type";
 import { toast } from "react-toastify";
 import {
   logOutFailure,
@@ -35,25 +35,6 @@ export async function getAllCategory() {
   } catch (err) {
     console.log(err);
   }
-}
-export async function getProductByName({ name }: { name: string }) {
-  return await axiosAuth(`/product/${name}`, {
-    method: "GET",
-    headers: {
-      "Content-Type": "application/json",
-    },
-  }).then((data) => data);
-}
-/** Public reviews of a product, with the rating summary */
-export async function getProductReviews(
-  productId: string,
-  params: { rating?: number; page?: number; offset?: number }
-) {
-  const { data } = await axiosAuth.get<ProductReviews>(
-    `/review/product/${productId}`,
-    { params }
-  );
-  return data;
 }
 export async function getCategoryByName({ name }: { name: string }) {
   return await axiosAuth(`/category/${name}`, {

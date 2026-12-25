@@ -1,7 +1,6 @@
 import AxiosJWTInstance from "@/InstanceAxios";
 import Helmet from "@/components/Helmet";
 import PageHeader from "@/components/PageHeader";
-import AddressBook from "@/components/address/AddressBook";
 import { useAppSelector } from "@/hook/useHookRedux";
 import { EditOutlined, UserOutlined } from "@ant-design/icons";
 import { Avatar, Button, Card, Descriptions, Skeleton, Tag, Typography } from "antd";
@@ -93,7 +92,6 @@ const Profile = () => {
           </>
         )}
       </Card>
-      {profile && profile.role !== "ADMIN" && <AddressBook />}
     </div>
   );
 };

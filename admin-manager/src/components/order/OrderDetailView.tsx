@@ -19,7 +19,7 @@ import OrderStatusTag from "./OrderStatusTag";
 
 const FLOW: OrderStatus[] = ["PENDING", "CONFIRMED", "SHIPPING", "DELIVERED"];
 
-/** Read-only view of an order, shared by the admin and customer pages */
+/** Read-only view of an order */
 const OrderDetailView = ({
   order,
   aside,

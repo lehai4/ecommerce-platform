@@ -1,4 +1,5 @@
 export { default as RootDefault } from "./Root";
+export { default as AdminOnly } from "./AdminOnly";
 export { default as Index } from "./index";
 
 export { default as ErrorPage } from "./ErrorPage";
@@ -15,17 +16,12 @@ export { default as CategoryList } from "./Page/Category/CategoryList";
 export { default as CreateCategory } from "./Page/Category/CreateCategory";
 export { default as EditCategory } from "./Page/Category/EditCategory";
 
-export { default as ProductDetail } from "./Page/Product/ProductDetail/index";
-export { default as ProductDetailSlug } from "./Page/Product/ProductDetail/ProductDetailSlug";
 export { default as Profile } from "./Page/Profile";
 export { default as UpdateProfile } from "./Page/Profile/UpdateProfile";
 
 
 export { default as OrderList } from "./Page/Order/OrderList";
 export { default as OrderDetail } from "./Page/Order/OrderDetail";
-export { default as Checkout } from "./Page/Checkout";
-export { default as MyOrders } from "./Page/MyOrders";
-export { default as MyOrderDetail } from "./Page/MyOrders/MyOrderDetail";
 
 export { default as Inventory } from "./Page/Inventory";
 export { default as ReviewList } from "./Page/Review";

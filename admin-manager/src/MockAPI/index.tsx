@@ -2,7 +2,6 @@ import {
   HomeOutlined,
   MergeCellsOutlined,
   ProductOutlined,
-  ReadOutlined,
   ShoppingCartOutlined,
   DatabaseOutlined,
   TeamOutlined,
@@ -51,19 +50,5 @@ export const routerAdmin = [
     path: "/review",
     content: "Reviews",
     icon: <StarOutlined />,
-  },
-];
-export const routerUser = [
-  {
-    id: 0,
-    path: "/",
-    content: "Home",
-    icon: <HomeOutlined />,
-  },
-  {
-    id: 1,
-    path: "/product-detail",
-    content: "Product Detail",
-    icon: <ReadOutlined />,
   },
 ];
