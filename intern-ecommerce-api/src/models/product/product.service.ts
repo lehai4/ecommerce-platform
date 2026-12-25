@@ -9,6 +9,7 @@ import currency from 'currency.js';
 import { ProductNameInUseException } from 'src/common/exceptions/product/product-name-in-use.exception';
 import { ImageStorageService } from 'src/common/image-storage/image-storage.service';
 import { PrismaService } from 'src/prisma/prisma.service';
+import { lockRows } from 'src/util/lock-rows';
 import { slugify } from 'src/util/slugify';
 import { recordStockMovement } from '../stock/record-stock-movement';
 import { CreateProductDto } from './dto/create-product.dto';
@@ -282,23 +283,36 @@ export class ProductService {
       };
     }
 
-    const updated = await this.prisma.product.update({
-      where: { id },
-      data,
-      include: productInclude,
-    });
+    if (fields.stock === undefined) {
+      return this.prisma.product.update({
+        where: { id },
+        data,
+        include: productInclude,
+      });
+    }
 
-    // Stock typed in the product form: keep a trace of the difference
-    if (fields.stock !== undefined && fields.stock !== current.stock) {
-      await recordStockMovement(this.prisma, {
+    // Stock typed in the product form: keep a trace of the difference. Locked,
+    // so an order placed meanwhile is not left out of that difference.
+    return this.prisma.$transaction(async (tx) => {
+      await lockRows(tx, 'Product', [id]);
+      const { stock } = await tx.product.findUnique({
+        where: { id },
+        select: { stock: true },
+      });
+      const updated = await tx.product.update({
+        where: { id },
+        data,
+        include: productInclude,
+      });
+      await recordStockMovement(tx, {
         productId: id,
-        change: fields.stock - (current.stock ?? 0),
+        change: fields.stock - stock,
         reason: StockReason.ADJUSTMENT,
         note: 'Changed in the product form',
         userId,
       });
-    }
-    return updated;
+      return updated;
+    });
   }
 
   /** Changes the status of many products at once */

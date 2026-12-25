@@ -170,10 +170,6 @@ export class CartService {
     return view.items.map((i) => ({ productId: i.productId, quantity: i.quantity }));
   }
 
-  async clearForUser(userId: string): Promise<void> {
-    await this.prisma.cartItem.deleteMany({ where: { cart: { userId } } });
-  }
-
   private async view(cart: CartWithItems | null, owner: CartOwner) {
     const items = (cart?.items ?? [])
       .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())

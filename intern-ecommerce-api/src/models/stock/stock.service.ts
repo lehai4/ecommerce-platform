@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from 'src/prisma/prisma.service';
+import { lockRows } from 'src/util/lock-rows';
 import { dayRange } from 'src/util/date-range';
 import { AdjustStockDto } from './dto/adjust-stock.dto';
 import { FindStockMovementsDto } from './dto/find-stock-movements.dto';
@@ -63,6 +64,7 @@ export class StockService {
   /** Adds or removes stock by hand (restock, stock count, damaged goods...) */
   async adjust(productId: string, dto: AdjustStockDto, userId: string) {
     return this.prisma.$transaction(async (tx) => {
+      await lockRows(tx, 'Product', [productId]);
       const product = await tx.product.findFirst({
         where: { id: productId, deletedAt: null },
         select: { id: true, stock: true },
@@ -71,19 +73,15 @@ export class StockService {
         throw new NotFoundException('Product not found');
       }
 
-      // Removing stock only succeeds if enough is left at this moment
-      const { count } = await tx.product.updateMany({
-        where: {
-          id: productId,
-          ...(dto.change < 0 ? { stock: { gte: -dto.change } } : {}),
-        },
-        data: { stock: { increment: dto.change } },
-      });
-      if (count === 0) {
+      if (dto.change < 0 && product.stock < -dto.change) {
         throw new BadRequestException(
           `Cannot remove ${-dto.change}: only ${product.stock} in stock`,
         );
       }
+      await tx.product.update({
+        where: { id: productId },
+        data: { stock: { increment: dto.change } },
+      });
 
       await recordStockMovement(tx, {
         productId,

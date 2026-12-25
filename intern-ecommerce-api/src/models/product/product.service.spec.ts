@@ -18,7 +18,10 @@ const CATEGORY_INCLUDE = {
 const PrismaServiceMock = {
   provide: PrismaService,
   useValue: {
-    $transaction: jest.fn().mockImplementation((queries) => Promise.all(queries)),
+    $transaction: jest.fn().mockImplementation(function (this: unknown, work) {
+      return typeof work === 'function' ? work(this) : Promise.all(work);
+    }),
+    $queryRaw: jest.fn(),
     stockMovement: {
       create: jest.fn(),
     },

@@ -16,6 +16,7 @@ import {
 import { randomBytes } from 'crypto';
 import currency from 'currency.js';
 import { PrismaService } from 'src/prisma/prisma.service';
+import { lockRows } from 'src/util/lock-rows';
 import { CartService } from '../cart/cart.service';
 import { CheckoutDto, CreateOrderDto } from './dto/create-order.dto';
 import { UpdatePaymentDto } from './dto/update-payment.dto';
@@ -69,10 +70,16 @@ export class OrderService {
 
   /** Places an order for the logged user.
    *
-   * Runs in one transaction: stock is checked and decremented atomically,
-   * prices are copied from the products so later edits don't change the order.
+   * Runs in one transaction with the products locked, so simultaneous orders
+   * cannot sell the same item twice. Prices are copied from the products so
+   * later edits don't change the order. With `fromCart`, the ordered products
+   * also leave the user's cart.
    */
-  async create(userId: string, dto: CreateOrderDto): Promise<OrderWithDetails> {
+  async create(
+    userId: string,
+    dto: CreateOrderDto,
+    fromCart = false,
+  ): Promise<OrderWithDetails> {
     const quantities = new Map<string, number>();
     for (const item of dto.items) {
       quantities.set(
@@ -83,6 +90,20 @@ export class OrderService {
     const productIds = [...quantities.keys()];
 
     return this.prisma.$transaction(async (tx) => {
+      await lockRows(tx, 'Product', productIds);
+
+      if (fromCart) {
+        // A second click waits for the lock, then finds the cart already empty
+        const { count } = await tx.cartItem.deleteMany({
+          where: { cart: { userId }, productId: { in: productIds } },
+        });
+        if (count !== productIds.length) {
+          throw new ConflictException(
+            'Your cart has changed or was already ordered, please check it again',
+          );
+        }
+      }
+
       const products = await tx.product.findMany({
         where: {
           id: { in: productIds },
@@ -103,19 +124,18 @@ export class OrderService {
       for (const product of products) {
         const quantity = quantities.get(product.id);
 
-        // Only succeeds if enough stock is left at this moment.
-        const { count } = await tx.product.updateMany({
-          where: { id: product.id, stock: { gte: quantity } },
+        if (product.stock < quantity) {
+          throw new ConflictException(
+            `Not enough stock for "${product.name}" (${product.stock} left)`,
+          );
+        }
+        await tx.product.update({
+          where: { id: product.id },
           data: {
             stock: { decrement: quantity },
             soldCount: { increment: quantity },
           },
         });
-        if (count === 0) {
-          throw new ConflictException(
-            `Not enough stock for "${product.name}" (${product.stock} left)`,
-          );
-        }
 
         const basePrice = currency(product.basePrice.toNumber());
         const unitPrice = basePrice.multiply(
@@ -269,21 +289,14 @@ export class OrderService {
     if (!order || order.userId !== userId) {
       throw new NotFoundException('Order not found');
     }
-    if (order.status !== OrderStatus.PENDING) {
-      throw new BadRequestException(
-        'Only pending orders can be cancelled, please contact the shop',
-      );
-    }
 
-    return this.changeStatus(id, OrderStatus.CANCELLED, userId, note);
+    return this.changeStatus(id, OrderStatus.CANCELLED, userId, note, true);
   }
 
-  /** Places an order with the items of the user's cart, then empties the cart */
+  /** Places an order with the items of the user's cart and empties the cart */
   async checkout(userId: string, dto: CheckoutDto): Promise<OrderWithDetails> {
     const items = await this.cartService.checkoutItems(userId);
-    const order = await this.create(userId, { ...dto, items });
-    await this.cartService.clearForUser(userId);
-    return order;
+    return this.create(userId, { ...dto, items }, true);
   }
 
   /** How to pay an order: amount, status and, for bank transfers, the QR code */
@@ -361,20 +374,31 @@ export class OrderService {
     });
   }
 
-  /** Changes status, records history and restores stock on cancellation */
+  /** Changes status, records history and restores stock on cancellation.
+   *
+   * The order is locked first, so it cannot be cancelled twice (which would
+   * restore its stock twice) or cancelled while it is being confirmed.
+   */
   private async changeStatus(
     id: string,
     status: OrderStatus,
     changedById: string,
     note?: string,
+    onlyPending = false,
   ): Promise<OrderWithDetails> {
     return this.prisma.$transaction(async (tx) => {
+      await lockRows(tx, 'Order', [id]);
       const order = await tx.order.findUnique({
         where: { id },
         include: { items: true },
       });
       if (!order) {
         throw new NotFoundException('Order not found');
+      }
+      if (onlyPending && order.status !== OrderStatus.PENDING) {
+        throw new BadRequestException(
+          'Only pending orders can be cancelled, please contact the shop',
+        );
       }
       if (!canTransition(order.status, status)) {
         const allowed = ORDER_STATUS_TRANSITIONS[order.status];
@@ -385,6 +409,11 @@ export class OrderService {
       }
 
       if (status === OrderStatus.CANCELLED) {
+        await lockRows(
+          tx,
+          'Product',
+          order.items.map((i) => i.productId).filter(Boolean),
+        );
         for (const item of order.items) {
           if (!item.productId) continue; // product was deleted
           await tx.product.updateMany({

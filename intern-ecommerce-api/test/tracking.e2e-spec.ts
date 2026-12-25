@@ -172,6 +172,98 @@ describe('Tracking (e2e)', () => {
     });
   });
 
+  describe('Simultaneous requests', () => {
+    const delivery = {
+      customerName: 'Tester',
+      phone: '0901234567',
+      shippingAddress: '1 Test street',
+    };
+    const order = (items: { productId: string; quantity: number }[]) =>
+      asCustomer(server().post('/order')).send({ ...delivery, items });
+    const statuses = async (requests: request.Test[]) =>
+      (await Promise.all(requests)).map((r) => r.status).sort();
+    const find = (id: string) => prisma.product.findUnique({ where: { id } });
+
+    /** The stock history must add up to the stock */
+    const expectStock = async (id: string, stock: number) => {
+      expect((await find(id)).stock).toEqual(stock);
+      const list = await movements(id);
+      expect(list.reduce((sum, m) => sum + m.change, 0)).toEqual(stock);
+    };
+
+    it('should not sell more than the stock', async () => {
+      const lamp = await createProduct({ name: 'Lamp', stock: 2 });
+      const item = [{ productId: lamp.id, quantity: 1 }];
+      expect(await statuses([1, 2, 3, 4, 5].map(() => order(item)))).toEqual([
+        201, 201, 409, 409, 409,
+      ]);
+      await expectStock(lamp.id, 0);
+      expect((await find(lamp.id)).soldCount).toEqual(2);
+    });
+
+    it('should handle orders of the same products in another order', async () => {
+      const a = await createProduct({ name: 'A', stock: 10 });
+      const b = await createProduct({ name: 'B', stock: 10 });
+      const items = [a, b].map(({ id }) => ({ productId: id, quantity: 1 }));
+      const reversed = [...items].reverse();
+      expect(
+        await statuses([1, 2, 3].flatMap(() => [order(items), order(reversed)])),
+      ).toEqual(Array(6).fill(201));
+      await expectStock(a.id, 4);
+      await expectStock(b.id, 4);
+    });
+
+    it('should restore the stock once when cancelled twice', async () => {
+      const lamp = await createProduct({ name: 'Lamp', stock: 5 });
+      const { id } = await placeOrder(lamp.id, 2);
+      const cancel = () => asCustomer(server().patch(`/order/${id}/cancel`)).send({});
+      expect(await statuses([cancel(), cancel(), cancel()])).toEqual([200, 400, 400]);
+      await expectStock(lamp.id, 5);
+    });
+
+    it('should either confirm or cancel an order, not both', async () => {
+      const lamp = await createProduct({ name: 'Lamp', stock: 5 });
+      for (let i = 0; i < 4; i++) {
+        const { id } = await placeOrder(lamp.id, 1);
+        expect(
+          await statuses([
+            asAdmin(server().patch(`/order/${id}/status`)).send({
+              status: 'CONFIRMED',
+            }),
+            asCustomer(server().patch(`/order/${id}/cancel`)).send({}),
+          ]),
+        ).toEqual([200, 400]);
+      }
+    });
+
+    it('should order a cart once when checked out twice', async () => {
+      const lamp = await createProduct({ name: 'Lamp', stock: 5 });
+      await asCustomer(server().post('/cart/items'))
+        .send({ productId: lamp.id, quantity: 2 })
+        .expect(201);
+      const checkout = () =>
+        asCustomer(server().post('/order/checkout')).send(delivery);
+      const [first, second] = await statuses([checkout(), checkout()]);
+      expect(first).toEqual(201);
+      expect([400, 409]).toContain(second);
+      expect(await prisma.order.count()).toEqual(1);
+      await expectStock(lamp.id, 3);
+    });
+
+    it('should not remove more stock by hand than there is', async () => {
+      const lamp = await createProduct({ name: 'Lamp', stock: 5 });
+      const remove = () =>
+        asAdmin(server().post(`/stock/${lamp.id}/adjust`)).send({
+          change: -3,
+          reason: 'ADJUSTMENT',
+        });
+      const [ok, refused] = await statuses([remove(), remove()]);
+      expect(ok).toBeLessThan(300);
+      expect(refused).toEqual(400);
+      await expectStock(lamp.id, 2);
+    });
+  });
+
   describe('Dashboard', () => {
     it('should count sales, revenue and statuses for the period', async () => {
       const chair = await createProduct({ name: 'Chair', basePrice: 50, stock: 20 });
