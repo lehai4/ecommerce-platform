@@ -15,8 +15,6 @@ export type FormState = {
   /** What was filled in, to show it again. Never passwords. */
   values?: Record<string, string>;
   done?: boolean;
-  /** Different after every success */
-  changed?: number;
 };
 
 const text = (form: FormData, name: string) => String(form.get(name) ?? "").trim();
@@ -160,5 +158,5 @@ export async function changePassword(_: FormState, form: FormData): Promise<Form
       ? { errors: { currentPassword: explain(error) } }
       : { error: explain(error) };
   }
-  return { done: true, changed: Date.now() };
+  return { done: true };
 }

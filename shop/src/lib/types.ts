@@ -60,6 +60,7 @@ export type CartItem = {
   urlName: string;
   picture: string | null;
   basePrice: number;
+  discountPercentage: number;
   unitPrice: number;
   quantity: number;
   stock: number;
@@ -131,7 +132,7 @@ export type Address = {
   isDefault: boolean;
 };
 
-export type User = { id: string; email: string; name: string | null };
+export type User = { id: string; email: string; name: string | null; createdAt: string };
 
 export type MyReview = {
   id: string;
